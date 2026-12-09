@@ -1,0 +1,42 @@
+# Tiến độ Song Hỷ – cập nhật 09/12/2026 (tối)
+
+## Đã xong
+
+**Giai đoạn 0 – đã qua.** Domain dùng chung `hitechviet.vn` (apex + www là trang HiTech Việt News, Worker chuyển thẳng về origin). DNS `AAAA * 100::` proxied.
+
+**Giai đoạn 1 – code xong, đã deploy, CHƯA qua điều kiện** ("tạo được thiệp thật và mở được trên Zalo").
+
+| Thành phần | Worker | Địa chỉ |
+| --- | --- | --- |
+| Builder (wizard 6 bước, xem trước bằng template thật, nén ảnh WebP) | `songhy-web` | https://songhy.hitechviet.vn |
+| API (D1, R2, OTP, Turnstile, rate limit, Queue build) | `songhy-api` | https://api.hitechviet.vn |
+| Thiệp | `songhy-site` | https://`<mã>`.hitechviet.vn |
+
+- Engine template `@wedding/templates`: 3 mẫu Tối giản, Truyền thống, Hoa pastel.
+- Tài nguyên Cloudflare (account `88765c39…`): D1 `songhy-db`, R2 `songhy-assets`, Queue `songhy-build` + DLQ, Turnstile widget `songhy-builder` (sitekey `0x4AAAAAAGn0hSCShHkOtook`).
+- Test: shared 64, templates 54, api 33, builder 43, site-worker 52 – pass. Typecheck sạch.
+- Chưa push lên remote nào (repo chỉ có ở máy).
+
+## Đang chờ người dùng
+
+1. **Chạy thử tạo thiệp thật trên production.** Lần thử tự động bị Turnstile yêu cầu bấm checkbox "Xác minh bạn là con người", máy không được tự giải. Bạn mở https://songhy.hitechviet.vn → Tạo thiệp, đi hết các bước, bấm xác minh khi hộp nổi hiện ra.
+2. **OTP đang ở chế độ log** (chưa có Resend). Khi tới bước nhập OTP, lấy mã bằng:
+   ```bash
+   cd /Volumes/HARISSD/TigerProjects/wedding-online/apps/api && npx wrangler tail songhy-api --format pretty
+   ```
+   (tìm dòng `[otp] ... otp=XXXXXX`). Hoặc nhờ Claude chạy lệnh này và đọc giúp.
+3. **Resend:** tạo tài khoản, xác minh domain gửi, rồi `npx wrangler secret put RESEND_API_KEY` trong `apps/api`, đổi `OTP_DELIVERY` thành `resend`, `npm run deploy:api`.
+4. Mở thiệp vừa tạo trên điện thoại thật: Zalo, Messenger, Safari iOS, Chrome Android.
+5. Rà nội dung trang `/chinh-sach` (email liên hệ `hotro@hitechviet.vn`, thời hạn giữ dữ liệu) về mặt pháp lý.
+
+## Việc kỹ thuật còn tồn (làm tiếp)
+
+- Wizard: dữ liệu nhập trước khi có bản nháp trên server mất khi tải lại trang → lưu tạm localStorage.
+- Turnstile được nạp ngay ở bước 1; nên chỉ hiện khi cần token.
+- Chưa có cron dọn bản nháp bỏ dở, `rate_limits` cũ, và xoá dữ liệu ~30 ngày sau hết hạn (khớp với trang chính sách) → giai đoạn 2.
+- Ảnh/nhạc mẫu đang dùng picsum + Wikimedia (giấy phép CC) → thay bằng tài nguyên tự host trước khi mở bán.
+- Giới hạn ảnh: validate 30, upload cho phép 31 file (dư 1 để thay ảnh) – giữ nguyên.
+
+## Ngày mai bắt đầu
+
+Mở lại session, nói "tiếp tục". Master đọc file này, làm cùng bạn bước 1–2 ở trên để chốt giai đoạn 1, rồi sang giai đoạn 2 (VietQR + SePay, gia hạn, cron).
