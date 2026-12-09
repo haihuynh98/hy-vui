@@ -2,7 +2,7 @@
  * Cloudflare Turnstile, render explicit. Một widget dùng chung cho cả wizard:
  * `getToken()` chờ token, trả về rồi reset widget (token chỉ dùng được một lần).
  */
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { TURNSTILE_SITE_KEY } from './env';
 
 interface TurnstileApi {
@@ -56,6 +56,8 @@ export function TurnstileProvider({ children }: { children: ReactNode }) {
   const token = useRef<string | null>(null);
   const waiters = useRef<{ resolve(t: string): void; reject(e: Error): void }[]>([]);
   const disabled = TURNSTILE_SITE_KEY === 'off';
+  // Cloudflare cần người dùng bấm xác minh → hiện widget nổi trong tầm nhìn (không nằm lẫn cuối trang).
+  const [interactive, setInteractive] = useState(false);
 
   const ensure = useCallback(async () => {
     if (widget.current || !box.current) return;
@@ -66,6 +68,8 @@ export function TurnstileProvider({ children }: { children: ReactNode }) {
       appearance: 'interaction-only',
       language: 'vi',
       'refresh-expired': 'auto',
+      'before-interactive-callback': () => setInteractive(true),
+      'after-interactive-callback': () => setInteractive(false),
       callback: (t: string) => {
         const w = waiters.current.shift();
         if (w) {
@@ -130,7 +134,10 @@ export function TurnstileProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={getToken}>
       {children}
-      <div ref={box} className="turnstile-box" aria-live="polite" />
+      <div className={interactive ? 'turnstile-wrap is-interactive' : 'turnstile-wrap'}>
+        {interactive && <p className="turnstile-hint">Vui lòng bấm xác minh bên dưới để tiếp tục.</p>}
+        <div ref={box} className="turnstile-box" aria-live="polite" />
+      </div>
     </Ctx.Provider>
   );
 }

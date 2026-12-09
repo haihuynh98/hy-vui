@@ -1389,6 +1389,28 @@ select.input {
   justify-content: center;
   padding: 10px 0 90px;
 }
+.turnstile-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.turnstile-wrap.is-interactive {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 4px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  max-width: calc(100vw - 24px);
+}
+.turnstile-wrap.is-interactive .turnstile-box {
+  padding: 0 0 8px;
+}
 
 /* Thành công */
 .success,
