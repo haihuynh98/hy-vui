@@ -2,7 +2,7 @@
   "name": "@wedding/site-worker",
   "version": "0.0.0",
   "private": true,
-  "description": "Worker phục vụ trang thiệp tại <mã>.<ROOT_DOMAIN> và <ROOT_DOMAIN>/t/<mã>",
+  "description": "Worker phục vụ trang thiệp tại <mã>.<ROOT_DOMAIN> (đọc D1, trả HTML/media từ R2)",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787",

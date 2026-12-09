@@ -2,20 +2,24 @@
   "name": "@wedding/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Worker API (Hono): tạo đơn, cấp URL upload, webhook SePay – giai đoạn 0 chỉ có /health",
+  "description": "Worker API Song Hỷ (Hono): bản nháp, upload media R2, OTP, publish → Queue build thiệp",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8788",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply songhy-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply songhy-db --remote"
   },
   "dependencies": {
     "@wedding/shared": "*",
+    "@wedding/templates": "*",
     "hono": "^4.13.24"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.1",
     "@cloudflare/workers-types": "^5.20261207.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",

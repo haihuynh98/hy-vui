@@ -27,7 +27,7 @@ Giai đoạn 0 đang chạy trên `hitechviet.vn` – domain này **đã có web
 | --- | --- |
 | Account Cloudflare | `88765c3943a12796b64544c2b60bf7bf` (khai báo `account_id` trong `wrangler.jsonc` của site-worker và api) |
 | `ROOT_DOMAIN` | `hitechviet.vn` |
-| `PLATFORM_HOST` | `songhy.hitechviet.vn` – trang chủ Song Hỷ (được index) + đường dẫn dự phòng `/t/<mã>` |
+| `PLATFORM_HOST` | `songhy.hitechviet.vn` – trang chủ Song Hỷ + `/t/<mã>` (**đã bỏ ở giai đoạn 1**: `songhy.hitechviet.vn` do Worker `songhy-web` của builder phục vụ, xem `docs/phase-1-api.md`) |
 | `PASSTHROUGH_NON_INVITATION` | `"true"` |
 | `EXTRA_RESERVED` | `""` – thêm subdomain đang dùng cho dịch vụ khác, phân tách bằng dấu phẩy |
 | Route | **chỉ** `*.hitechviet.vn/*` (KHÔNG có route `hitechviet.vn/*`) |

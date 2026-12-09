@@ -1,0 +1,5 @@
+# Sao chép thành .dev.vars để chạy `wrangler dev` cục bộ. KHÔNG commit .dev.vars.
+# Turnstile test secret (luôn pass) – builder dùng test sitekey 1x00000000000000000000AA.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+OTP_PEPPER=dev-only-pepper-khong-dung-cho-production
+# RESEND_API_KEY=re_xxx   # chỉ cần khi OTP_DELIVERY=resend

@@ -15,8 +15,8 @@
 
   "vars": {
     "ROOT_DOMAIN": "hitechviet.vn",
-    // Host chính của nền tảng: trang chủ Song Hỷ + đường dẫn dự phòng /t/<mã>.
-    "PLATFORM_HOST": "songhy.hitechviet.vn",
+    // Builder (Worker songhy-web, route riêng songhy.hitechviet.vn/*): link trên trang hết hạn + frame-ancestors.
+    "BUILDER_ORIGIN": "https://songhy.hitechviet.vn",
     // hitechviet.vn dùng chung với website tin tức có sẵn: mọi Host không phải thiệp
     // (hitechviet.vn, www, subdomain dành riêng, Host lạ) được chuyển nguyên về origin.
     "PASSTHROUGH_NON_INVITATION": "true",
@@ -28,11 +28,12 @@
   // CHỈ route wildcard. KHÔNG thêm route "hitechviet.vn/*" – domain gốc là website tin tức,
   // không đi qua Worker. Route "*.hitechviet.vn/*" cũng khớp www.hitechviet.vn,
   // nhưng www là từ khoá dành riêng nên được passthrough nguyên về origin.
+  // api.hitechviet.vn/* (songhy-api) và songhy.hitechviet.vn/* (songhy-web) là route cụ thể hơn nên thắng.
   "routes": [
     { "pattern": "*.hitechviet.vn/*", "zone_name": "hitechviet.vn" }
   ],
 
-  // D1: metadata thiệp (bảng invitations, ...). Giai đoạn 0 chưa dùng tới, chỉ khai báo sẵn.
+  // D1: metadata thiệp (bảng invitations). Migration nằm ở apps/api/migrations (chỉ apply từ apps/api).
   // `wrangler dev` / vitest dùng bản D1 giả lập cục bộ (.wrangler/state).
   "d1_databases": [
     {

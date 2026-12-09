@@ -9,17 +9,14 @@ export interface Env {
    */
   PASSTHROUGH_NON_INVITATION?: string;
   /**
-   * Host chính của nền tảng, ví dụ "songhy.hitechviet.vn": trả trang chủ Song Hỷ
-   * (được index) và đường dẫn dự phòng `/t/<mã>`. Bỏ trống → dùng domain gốc.
-   */
-  PLATFORM_HOST?: string;
-  /**
    * Danh sách subdomain chặn thêm, phân tách bằng dấu phẩy (ví dụ "shop,news").
    * Host có nhãn trong danh sách này không bao giờ được coi là thiệp.
    */
   EXTRA_RESERVED?: string;
-  /** D1 – metadata thiệp. Giai đoạn 1 mới dùng. */
+  /** Origin của builder (link "Tạo thiệp" trên trang hết hạn, frame-ancestors). */
+  BUILDER_ORIGIN?: string;
+  /** D1 – metadata thiệp (bảng `invitations`). */
   DB: D1Database;
-  /** R2 – HTML đã build, ảnh, nhạc. Giai đoạn 1 mới dùng. */
+  /** R2 – HTML đã build (`sites/<mã>/index.html`), ảnh, nhạc (`media/<mã>/…`). */
   BUCKET: R2Bucket;
 }

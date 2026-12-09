@@ -1,91 +1,175 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import {
-  isValidInvitationCode,
-  normalizeHost,
-  parseHost,
-  parseReservedList,
-} from '@wedding/shared';
-import type { HostMatch } from '@wedding/shared';
+import { parseHost, parseReservedList } from '@wedding/shared';
 import type { Env } from './env';
-import { homePage, invitationHelloPage, notFoundPage } from './pages';
+import { buildingPage, expiredPage, homePage, notFoundPage } from './pages';
 
 type AppEnv = { Bindings: Env };
+type Ctx = Context<AppEnv>;
 
 const NOINDEX = 'noindex';
+
+/** Tên file media hợp lệ (khớp hợp đồng upload của API). */
+const MEDIA_NAME_RE = /^[a-z0-9-]{1,40}\.(webp|avif|jpg|mp3)$/;
+
+/**
+ * CSP cho trang thiệp và trang hệ thống. Template là MỘT file HTML có script/style inline,
+ * font từ Google Fonts, QR từ img.vietqr.io (ảnh https), GA4 (googletagmanager) khi có.
+ * Ảnh/nhạc người dùng có thể là `https://…` bất kỳ (validator cho phép) nên img/media-src mở `https:`.
+ */
+export function contentSecurityPolicy(builderOrigin?: string): string {
+  const ancestors = ["'self'", builderOrigin].filter(Boolean).join(' ');
+  return [
+    "default-src 'none'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    'font-src https://fonts.gstatic.com',
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "manifest-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "object-src 'none'",
+    `frame-ancestors ${ancestors}`,
+  ].join('; ');
+}
+
+function securityHeaders(c: Ctx): void {
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('X-Robots-Tag', NOINDEX);
+}
+
+function htmlPage(c: Ctx, body: string, status: 200 | 404 | 410, cache = 'no-store'): Response {
+  securityHeaders(c);
+  c.header('Content-Security-Policy', contentSecurityPolicy(c.env.BUILDER_ORIGIN));
+  c.header('Cache-Control', cache);
+  return c.html(body, status);
+}
+
+function renderNotFound(c: Ctx): Response {
+  return htmlPage(c, notFoundPage(), 404);
+}
 
 /**
  * Lấy Host của request. Ưu tiên header Host (thứ Cloudflare route nhận được),
  * fallback về hostname trong URL.
  */
-function requestHost(c: Context<AppEnv>): string {
+function requestHost(c: Ctx): string {
   return c.req.header('host') ?? new URL(c.req.url).host;
-}
-
-function renderInvitation(c: Context<AppEnv>, code: string) {
-  // Giai đoạn 1: tra D1 (c.env.DB) theo trạng thái active / pending_payment / expired
-  // rồi trả sites/<mã>/index.html từ R2 (c.env.BUCKET).
-  c.header('X-Robots-Tag', NOINDEX);
-  c.header('Cache-Control', 'no-store');
-  return c.html(invitationHelloPage(code));
-}
-
-function renderNotFound(c: Context<AppEnv>) {
-  c.header('X-Robots-Tag', NOINDEX);
-  return c.html(notFoundPage(), 404);
 }
 
 function isPassthrough(env: Env): boolean {
   return (env.PASSTHROUGH_NON_INVITATION ?? '').trim().toLowerCase() === 'true';
 }
 
-/** Host chính của nền tảng (ví dụ "songhy.hitechviet.vn"), đã chuẩn hoá; rỗng nếu không cấu hình. */
-function platformHost(env: Env): string {
-  return normalizeHost(env.PLATFORM_HOST);
+function matchHost(c: Ctx) {
+  return parseHost(requestHost(c), c.env.ROOT_DOMAIN, parseReservedList(c.env.EXTRA_RESERVED));
 }
 
-/**
- * Phân loại request:
- * - `platform`: Host = PLATFORM_HOST → trang chủ nền tảng + fallback /t/<mã>;
- * - còn lại theo `parseHost` (root / invitation / invalid / foreign).
- */
-type RequestMatch = { kind: 'platform' } | HostMatch;
-
-function matchRequest(c: Context<AppEnv>): RequestMatch {
-  const host = requestHost(c);
-  const platform = platformHost(c.env);
-  if (platform && normalizeHost(host) === platform) return { kind: 'platform' };
-  return parseHost(host, c.env.ROOT_DOMAIN, parseReservedList(c.env.EXTRA_RESERVED));
+interface InvitationState {
+  status: string;
+  expires_at: number | null;
 }
 
-/** Trang chủ + đường dẫn dự phòng `/t/<mã>` (plan mục 4). */
-function renderHomeOrFallback(c: Context<AppEnv>, path: string) {
-  if (path === '/') return c.html(homePage(c.env.ROOT_DOMAIN));
-  const fallback = /^\/t\/([^/]+)\/?$/.exec(path);
-  if (fallback) {
-    // Mã thiệp chỉ gồm ASCII nên không cần decodeURIComponent (tránh lỗi với % hỏng).
-    const code = (fallback[1] ?? '').toLowerCase();
-    if (isValidInvitationCode(code, parseReservedList(c.env.EXTRA_RESERVED))) {
-      return renderInvitation(c, code);
-    }
+/** Trạng thái hiệu lực của thiệp: `active` đã quá `expires_at` → `expired`. */
+async function lookup(env: Env, code: string): Promise<string | null> {
+  const row = await env.DB.prepare('SELECT status, expires_at FROM invitations WHERE code = ?1')
+    .bind(code)
+    .first<InvitationState>();
+  if (!row) return null;
+  if (row.status === 'active' && row.expires_at !== null && row.expires_at <= Date.now()) return 'expired';
+  return row.status;
+}
+
+/** `<mã>.<domain>/` – trang thiệp theo trạng thái trong D1. */
+async function serveInvitation(c: Ctx, code: string): Promise<Response> {
+  const status = await lookup(c.env, code);
+  if (status === 'expired') return htmlPage(c, expiredPage(c.env.BUILDER_ORIGIN), 410);
+  if (status === 'building') return htmlPage(c, buildingPage(), 200);
+  if (status !== 'active') return renderNotFound(c);
+
+  const obj = await c.env.BUCKET.get(`sites/${code}/index.html`, { onlyIf: c.req.raw.headers });
+  if (!obj) return renderNotFound(c);
+  securityHeaders(c);
+  c.header('Content-Security-Policy', contentSecurityPolicy(c.env.BUILDER_ORIGIN));
+  // Luôn hỏi lại (trạng thái có thể đổi khi hết hạn), dùng ETag để trả 304 rẻ.
+  c.header('Cache-Control', 'no-cache');
+  c.header('ETag', obj.httpEtag);
+  if (!('body' in obj)) return c.body(null, 304);
+  c.header('Content-Type', 'text/html; charset=utf-8');
+  return c.body(obj.body, 200);
+}
+
+/** `<mã>.<domain>/media/<mã>/<file>` – ảnh/nhạc từ R2, hỗ trợ Range (mp3) và cache dài. */
+async function serveMedia(c: Ctx, code: string, pathCode: string, file: string): Promise<Response> {
+  if (pathCode !== code || !MEDIA_NAME_RE.test(file)) return renderNotFound(c);
+  const status = await lookup(c.env, code);
+  // Bản nháp cũng cần media (builder xem trước); thiệp hết hạn/không tồn tại thì không phục vụ.
+  if (status === null || status === 'expired') return renderNotFound(c);
+
+  let obj: R2Object | R2ObjectBody | null;
+  try {
+    obj = await c.env.BUCKET.get(`media/${code}/${file}`, {
+      range: c.req.raw.headers,
+      onlyIf: c.req.raw.headers,
+    });
+  } catch {
+    // Range không hợp lệ.
+    c.header('Content-Range', 'bytes */*');
+    return c.body(null, 416);
   }
-  return renderNotFound(c);
+  if (!obj) return renderNotFound(c);
+
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('ETag', obj.httpEtag);
+  headers.set('Accept-Ranges', 'bytes');
+  // Tên file do builder sinh (kèm hậu tố ngẫu nhiên): đổi ảnh = đổi tên → cache dài an toàn.
+  headers.set('Cache-Control', 'public, max-age=31536000');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Robots-Tag', NOINDEX);
+  headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  if (!('body' in obj)) return new Response(null, { status: 304, headers });
+
+  const range = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
+  if (range && c.req.header('Range')) {
+    let start: number;
+    let length: number;
+    if (range.suffix !== undefined) {
+      length = Math.min(range.suffix, obj.size);
+      start = obj.size - length;
+    } else {
+      start = range.offset ?? 0;
+      length = range.length ?? obj.size - start;
+    }
+    headers.set('Content-Range', `bytes ${start}-${start + length - 1}/${obj.size}`);
+    headers.set('Content-Length', String(length));
+    return new Response(obj.body, { status: 206, headers });
+  }
+  headers.set('Content-Length', String(obj.size));
+  return new Response(obj.body, { status: 200, headers });
 }
 
 export const app = new Hono<AppEnv>();
 
 /**
  * Chế độ passthrough (domain dùng chung với website có sẵn):
- * Host không phải thiệp và không phải PLATFORM_HOST → chuyển nguyên request về origin,
- * với MỌI method. Subrequest `fetch()` tới cùng zone không kích hoạt lại Worker nên không lặp.
+ * Host không phải thiệp → chuyển nguyên request về origin, với MỌI method.
+ * Subrequest `fetch()` tới cùng zone không kích hoạt lại Worker nên không lặp.
  * Đặt trước kiểm tra 405 để website gốc vẫn nhận POST/PUT… như bình thường.
+ * (`songhy.<domain>` và `api.<domain>` có route riêng cụ thể hơn – Worker songhy-web/songhy-api.)
  */
 app.all('*', async (c, next) => {
-  if (isPassthrough(c.env)) {
-    const kind = matchRequest(c).kind;
-    if (kind !== 'invitation' && kind !== 'platform') return fetch(c.req.raw);
-  }
+  if (isPassthrough(c.env) && matchHost(c).kind !== 'invitation') return fetch(c.req.raw);
   return next();
+});
+
+/** Beacon tracking của template (`navigator.sendBeacon('/__ev')`). Bộ đếm làm ở giai đoạn 3. */
+app.post('/__ev', (c) => {
+  if (matchHost(c).kind !== 'invitation') return renderNotFound(c);
+  return c.body(null, 204);
 });
 
 app.all('*', async (c, next) => {
@@ -95,25 +179,22 @@ app.all('*', async (c, next) => {
   return next();
 });
 
-app.get('*', (c) => {
-  const match = matchRequest(c);
+app.get('*', async (c) => {
+  const match = matchHost(c);
   const path = new URL(c.req.url).pathname;
 
   switch (match.kind) {
-    case 'platform':
-      return renderHomeOrFallback(c, path);
-
-    case 'invitation':
-      // Trên subdomain thiệp chỉ có trang "/" ở giai đoạn 0.
-      // (Giai đoạn 1 sẽ phục vụ thêm asset tĩnh của thiệp nếu cần.)
-      if (path !== '/') return renderNotFound(c);
-      return renderInvitation(c, match.code);
+    case 'invitation': {
+      if (path === '/') return serveInvitation(c, match.code);
+      const media = /^\/media\/([^/]+)\/([^/]+)$/.exec(path);
+      if (media) return serveMedia(c, match.code, media[1]!, media[2]!);
+      return renderNotFound(c);
+    }
 
     case 'root':
       // Chỉ tới được đây khi KHÔNG bật passthrough (domain dành riêng cho nền tảng).
-      // Nếu đã có PLATFORM_HOST thì domain gốc không phục vụ /t/<mã> để tránh trùng nội dung.
-      if (platformHost(c.env)) return path === '/' ? c.html(homePage(c.env.ROOT_DOMAIN)) : renderNotFound(c);
-      return renderHomeOrFallback(c, path);
+      if (path === '/') return c.html(homePage(c.env.ROOT_DOMAIN));
+      return renderNotFound(c);
 
     case 'invalid':
     case 'foreign':

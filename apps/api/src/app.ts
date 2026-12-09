@@ -1,15 +1,487 @@
 import { Hono } from 'hono';
+import type { Context } from 'hono';
+import { cors } from 'hono/cors';
+import { VIETQR_BANKS, isValidInvitationCode, validateInvitationData } from '@wedding/shared';
+import { listTemplates } from '@wedding/templates';
+import { buildInvitation } from './build';
+import {
+  FREE_PER_EMAIL,
+  FREE_PLAN_DAYS,
+  FREE_QUOTA_WINDOW_MS,
+  MAX_DATA_BYTES,
+  buildSystemData,
+  checkMediaOwnership,
+  effectiveStatus,
+  isEditable,
+  normalizeEmailForQuota,
+  parseEmail,
+  publishedUrl,
+  stripSystemFields,
+  type InvitationRow,
+} from './drafts';
+import type { AppEnv, Env } from './env';
+import { constantTimeEqual, generateOtp, hmacSha256Hex, randomCode, randomToken, sha256Hex } from './lib/crypto';
+import { ApiError, errorResponse } from './lib/errors';
+import { getMailer } from './lib/mailer';
+import { MEDIA_MAX, MEDIA_NAME_RE, MEDIA_TYPES, streamToR2 } from './lib/media';
+import { RATE, hitRateLimit, pruneRateLimits } from './lib/rate-limit';
+import { verifyTurnstile } from './lib/turnstile';
 
-/** Bindings của Worker API (khớp với wrangler.jsonc). */
-export interface Env {
-  ROOT_DOMAIN: string;
+export type { Env } from './env';
+
+/** Origin dev của builder (Vite). */
+const DEV_BUILDER_ORIGIN = 'http://localhost:5173';
+
+export const OTP_TTL_MS = 10 * 60_000;
+export const OTP_RESEND_MS = 60_000;
+export const OTP_MAX_ATTEMPTS = 5;
+
+type Ctx = Context<AppEnv>;
+
+// ---------------------------------------------------------------------------
+// Tiện ích
+// ---------------------------------------------------------------------------
+
+function clientIp(c: Ctx): string {
+  return c.req.header('CF-Connecting-IP') ?? 'unknown';
 }
 
-export const app = new Hono<{ Bindings: Env }>();
+function background(c: Ctx, p: Promise<unknown>): Promise<unknown> | undefined {
+  try {
+    c.executionCtx.waitUntil(p);
+    return undefined;
+  } catch {
+    // Không có ExecutionContext (ví dụ app.request trong test) → chờ luôn.
+    return p;
+  }
+}
 
-/** Kiểm tra sống – dùng cho uptime monitor và kiểm tra sau deploy. */
-app.get('/health', (c) =>
-  c.json({ ok: true, service: 'songhy-api', time: new Date().toISOString() }),
+async function readJson(c: Ctx, maxBytes = 16 * 1024): Promise<Record<string, unknown>> {
+  const len = Number(c.req.header('Content-Length') ?? '0');
+  if (len > maxBytes) throw new ApiError(413, 'payload_too_large', 'Dữ liệu gửi lên quá lớn.');
+  const text = await c.req.text();
+  if (new TextEncoder().encode(text).length > maxBytes) {
+    throw new ApiError(413, 'payload_too_large', 'Dữ liệu gửi lên quá lớn.');
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new ApiError(400, 'invalid_json', 'Dữ liệu gửi lên không phải JSON hợp lệ.');
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ApiError(400, 'invalid_json', 'Dữ liệu gửi lên phải là object JSON.');
+  }
+  return body as Record<string, unknown>;
+}
+
+function templateIds(): Set<string> {
+  return new Set(listTemplates().map((t) => t.id));
+}
+
+function iso(ms: number | null | undefined): string | undefined {
+  return ms === null || ms === undefined ? undefined : new Date(ms).toISOString();
+}
+
+/** Tải bản nháp và kiểm tra `Authorization: Bearer <editToken>`. */
+async function loadDraft(c: Ctx): Promise<InvitationRow> {
+  const code = c.req.param('code') ?? '';
+  if (!isValidInvitationCode(code)) throw new ApiError(404, 'not_found', 'Không tìm thấy thiệp.');
+  const m = /^Bearer\s+([A-Za-z0-9_-]{20,200})$/.exec(c.req.header('Authorization') ?? '');
+  if (!m) throw new ApiError(401, 'unauthorized', 'Thiếu mã quyền sửa thiệp.');
+  const row = await c.env.DB.prepare('SELECT * FROM invitations WHERE code = ?1').bind(code).first<InvitationRow>();
+  if (!row) throw new ApiError(404, 'not_found', 'Không tìm thấy thiệp.');
+  if (!constantTimeEqual(await sha256Hex(m[1]!), row.edit_token_hash)) {
+    throw new ApiError(403, 'forbidden', 'Mã quyền sửa thiệp không đúng.');
+  }
+  return row;
+}
+
+function requireEditable(row: InvitationRow): void {
+  if (!isEditable(row.status)) {
+    throw new ApiError(409, 'not_editable', 'Thiệp đã được publish, không sửa được ở giai đoạn này.', {
+      status: row.status,
+    });
+  }
+}
+
+async function turnstile(c: Ctx): Promise<void> {
+  await verifyTurnstile(c.env.TURNSTILE_SECRET, c.req.header('CF-Turnstile-Response'), c.req.header('CF-Connecting-IP'));
+}
+
+function otpHash(env: Env, code: string, email: string, otp: string): Promise<string> {
+  if (!env.OTP_PEPPER) throw new ApiError(500, 'config_error', 'Máy chủ chưa cấu hình OTP.');
+  return hmacSha256Hex(env.OTP_PEPPER, `${code}:${email}:${otp}`);
+}
+
+// ---------------------------------------------------------------------------
+// App
+// ---------------------------------------------------------------------------
+
+export const app = new Hono<AppEnv>();
+
+app.use(
+  '*',
+  cors({
+    origin: (origin, c: Ctx) => {
+      const allowed = [c.env.BUILDER_ORIGIN, DEV_BUILDER_ORIGIN].filter(Boolean);
+      return allowed.includes(origin) ? origin : null;
+    },
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Authorization', 'Content-Type', 'CF-Turnstile-Response'],
+    exposeHeaders: ['Retry-After'],
+    maxAge: 86400,
+  }),
 );
 
-app.notFound((c) => c.json({ ok: false, error: 'not_found' }, 404));
+app.use('*', async (c, next) => {
+  await next();
+  c.res.headers.set('X-Content-Type-Options', 'nosniff');
+  if (!c.res.headers.has('Cache-Control')) c.res.headers.set('Cache-Control', 'no-store');
+});
+
+app.onError((err, c) => {
+  if (err instanceof ApiError) return errorResponse(c, err);
+  console.error('[api] lỗi không xử lý:', err);
+  return errorResponse(c, new ApiError(500, 'internal_error', 'Có lỗi xảy ra, vui lòng thử lại.'));
+});
+
+app.notFound((c) => errorResponse(c, new ApiError(404, 'not_found', 'Không tìm thấy.')));
+
+/** Kiểm tra sống – dùng cho uptime monitor và kiểm tra sau deploy. */
+app.get('/health', (c) => c.json({ ok: true, service: 'songhy-api', time: new Date().toISOString() }));
+
+app.get('/templates', (c) => c.json(listTemplates(), 200, { 'Cache-Control': 'public, max-age=300' }));
+
+app.get('/banks', (c) => c.json(VIETQR_BANKS, 200, { 'Cache-Control': 'public, max-age=3600' }));
+
+// POST /drafts (T) – tạo bản nháp
+app.post('/drafts', async (c) => {
+  const ip = clientIp(c);
+  await hitRateLimit(c.env.DB, `drafts:ip:${ip}`, RATE.draftsPerIpHour);
+  await hitRateLimit(c.env.DB, `drafts-day:ip:${ip}`, RATE.draftsPerIpDay);
+  await turnstile(c);
+  const body = await readJson(c);
+  const template = typeof body.template === 'string' ? body.template : '';
+  if (!templateIds().has(template)) throw new ApiError(400, 'unknown_template', 'Mẫu thiệp không tồn tại.');
+
+  const token = randomToken(32);
+  const tokenHash = await sha256Hex(token);
+  const now = Date.now();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = randomCode(7);
+    if (!isValidInvitationCode(code)) continue;
+    const res = await c.env.DB.prepare(
+      `INSERT INTO invitations (code, status, plan, template, data_json, edit_token_hash, created_at, updated_at)
+       VALUES (?1, 'draft', 'free', ?2, ?3, ?4, ?5, ?5)
+       ON CONFLICT (code) DO NOTHING`,
+    )
+      .bind(code, template, JSON.stringify({ template }), tokenHash, now)
+      .run();
+    if (res.meta.changes === 1) {
+      if (Math.random() < 0.02) background(c, pruneRateLimits(c.env.DB).catch(() => {}));
+      return c.json({ code, editToken: token, editUrl: `${c.env.BUILDER_ORIGIN}/edit/${code}#${token}` }, 201);
+    }
+  }
+  throw new ApiError(503, 'code_exhausted', 'Không sinh được mã thiệp, vui lòng thử lại.');
+});
+
+// GET /drafts/:code
+app.get('/drafts/:code', async (c) => {
+  const row = await loadDraft(c);
+  const status = effectiveStatus(row);
+  let data: unknown = {};
+  try {
+    data = JSON.parse(row.data_json);
+  } catch {
+    /* dữ liệu hỏng – trả {} */
+  }
+  return c.json({
+    code: row.code,
+    status,
+    plan: row.plan,
+    data,
+    email: row.email_verified_at ? (row.email ?? undefined) : undefined,
+    emailVerified: row.email_verified_at !== null,
+    expiresAt: iso(row.expires_at),
+    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code) : undefined,
+    buildError: row.status === 'failed' ? (row.build_error ?? undefined) : undefined,
+  });
+});
+
+// PUT /drafts/:code – lưu bản nháp
+app.put('/drafts/:code', async (c) => {
+  await hitRateLimit(c.env.DB, `save:ip:${clientIp(c)}`, RATE.savePerIpHour);
+  const row = await loadDraft(c);
+  requireEditable(row);
+  const body = await readJson(c, MAX_DATA_BYTES + 1024);
+  const raw = body.data;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ApiError(400, 'invalid_data', 'Trường data phải là object.');
+  }
+  const data = stripSystemFields(raw as Record<string, unknown>);
+  let template = row.template;
+  if (data.template !== undefined) {
+    if (typeof data.template !== 'string' || !templateIds().has(data.template)) {
+      throw new ApiError(400, 'unknown_template', 'Mẫu thiệp không tồn tại.');
+    }
+    template = data.template;
+  }
+  data.template = template;
+  const json = JSON.stringify(data);
+  if (new TextEncoder().encode(json).length > MAX_DATA_BYTES) {
+    throw new ApiError(413, 'payload_too_large', 'Dữ liệu thiệp quá lớn.');
+  }
+  const now = Date.now();
+  await c.env.DB.prepare(
+    `UPDATE invitations SET data_json = ?2, template = ?3, updated_at = ?4,
+       status = CASE WHEN status = 'failed' THEN 'draft' ELSE status END,
+       build_error = CASE WHEN status = 'failed' THEN NULL ELSE build_error END
+     WHERE code = ?1 AND status IN ('draft', 'failed')`,
+  )
+    .bind(row.code, json, template, now)
+    .run();
+  return c.json({ ok: true, savedAt: new Date(now).toISOString() });
+});
+
+// PUT /drafts/:code/media/:name – upload ảnh/nhạc (stream thẳng vào R2)
+app.put('/drafts/:code/media/:name', async (c) => {
+  await hitRateLimit(c.env.DB, `upload:ip:${clientIp(c)}`, RATE.uploadPerIpHour);
+  const row = await loadDraft(c);
+  requireEditable(row);
+  const name = c.req.param('name');
+  const m = MEDIA_NAME_RE.exec(name);
+  if (!m) {
+    throw new ApiError(400, 'invalid_name', 'Tên file chỉ gồm a-z, 0-9, "-" (tối đa 40 ký tự) và đuôi .webp/.avif/.jpg/.mp3.');
+  }
+  const type = MEDIA_TYPES[m[1]!]!;
+  const contentType = (c.req.header('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase();
+  if (contentType !== type.contentType) {
+    throw new ApiError(415, 'unsupported_type', `File .${type.ext} phải gửi với Content-Type ${type.contentType}.`);
+  }
+  const lenHeader = c.req.header('Content-Length');
+  if (!lenHeader || !/^\d+$/.test(lenHeader)) {
+    throw new ApiError(411, 'length_required', 'Thiếu Content-Length.');
+  }
+  const length = Number(lenHeader);
+  if (length === 0) throw new ApiError(400, 'empty_file', 'File rỗng.');
+  if (length > type.maxBytes) {
+    throw new ApiError(413, 'file_too_large', `File quá lớn (tối đa ${type.maxBytes / 1024 / 1024} MB).`, {
+      maxBytes: type.maxBytes,
+    });
+  }
+  const existing = await c.env.DB.prepare('SELECT name, content_type FROM media WHERE code = ?1')
+    .bind(row.code)
+    .all<{ name: string; content_type: string }>();
+  const others = existing.results.filter((r) => r.name !== name);
+  const sameKind = others.filter((r) => (r.content_type.startsWith('audio/') ? 'audio' : 'image') === type.kind).length;
+  if (sameKind >= MEDIA_MAX[type.kind]) {
+    throw new ApiError(
+      409,
+      'media_limit',
+      type.kind === 'audio'
+        ? 'Mỗi thiệp chỉ có 1 file nhạc. Hãy xoá file nhạc cũ trước.'
+        : `Mỗi thiệp tối đa ${MEDIA_MAX.image} ảnh.`,
+    );
+  }
+  const body = c.req.raw.body;
+  if (!body) throw new ApiError(400, 'empty_file', 'File rỗng.');
+  const key = `media/${row.code}/${name}`;
+  await streamToR2(c.env.BUCKET, key, body, length, type);
+  await c.env.DB.prepare(
+    `INSERT INTO media (code, name, size, content_type, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
+     ON CONFLICT (code, name) DO UPDATE SET size = excluded.size, content_type = excluded.content_type, created_at = excluded.created_at`,
+  )
+    .bind(row.code, name, length, type.contentType, Date.now())
+    .run();
+  return c.json({ key, url: `/media/${row.code}/${name}` });
+});
+
+// DELETE /drafts/:code/media/:name
+app.delete('/drafts/:code/media/:name', async (c) => {
+  const row = await loadDraft(c);
+  requireEditable(row);
+  const name = c.req.param('name');
+  if (!MEDIA_NAME_RE.test(name)) throw new ApiError(400, 'invalid_name', 'Tên file không hợp lệ.');
+  await c.env.BUCKET.delete(`media/${row.code}/${name}`);
+  await c.env.DB.prepare('DELETE FROM media WHERE code = ?1 AND name = ?2').bind(row.code, name).run();
+  return c.json({ ok: true });
+});
+
+// POST /drafts/:code/otp (T) – gửi OTP
+app.post('/drafts/:code/otp', async (c) => {
+  const ip = clientIp(c);
+  await hitRateLimit(c.env.DB, `otp:ip:${ip}`, RATE.otpPerIpHour);
+  const row = await loadDraft(c);
+  requireEditable(row);
+  await turnstile(c);
+  const body = await readJson(c);
+  const email = parseEmail(body.email);
+  if (!email) throw new ApiError(400, 'invalid_email', 'Email không hợp lệ.');
+
+  const now = Date.now();
+  const prev = await c.env.DB.prepare('SELECT last_sent_at FROM otp_codes WHERE code = ?1')
+    .bind(row.code)
+    .first<{ last_sent_at: number }>();
+  if (prev && now - prev.last_sent_at < OTP_RESEND_MS) {
+    const retryAfter = Math.ceil((prev.last_sent_at + OTP_RESEND_MS - now) / 1000);
+    throw new ApiError(429, 'otp_cooldown', `Vui lòng chờ ${retryAfter} giây trước khi gửi lại mã.`, { retryAfter }, {
+      'Retry-After': String(retryAfter),
+    });
+  }
+  await hitRateLimit(c.env.DB, `otp:code:${row.code}`, RATE.otpPerDraftHour);
+  await hitRateLimit(c.env.DB, `otp:email:${normalizeEmailForQuota(email)}`, RATE.otpPerEmailHour);
+
+  const otp = generateOtp();
+  const hash = await otpHash(c.env, row.code, email, otp);
+  await c.env.DB.prepare(
+    `INSERT INTO otp_codes (code, email, otp_hash, expires_at, attempts, last_sent_at) VALUES (?1, ?2, ?3, ?4, 0, ?5)
+     ON CONFLICT (code) DO UPDATE SET email = excluded.email, otp_hash = excluded.otp_hash,
+       expires_at = excluded.expires_at, attempts = 0, last_sent_at = excluded.last_sent_at`,
+  )
+    .bind(row.code, email, hash, now + OTP_TTL_MS, now)
+    .run();
+  try {
+    await getMailer(c.env).sendOtp({ to: email, otp, code: row.code, ttlMinutes: OTP_TTL_MS / 60_000 });
+  } catch (e) {
+    console.error('[otp] gửi email lỗi:', e);
+    await c.env.DB.prepare('DELETE FROM otp_codes WHERE code = ?1').bind(row.code).run();
+    throw new ApiError(502, 'mail_failed', 'Không gửi được email, vui lòng thử lại sau.');
+  }
+  return c.json({ ok: true, expiresIn: OTP_TTL_MS / 1000, resendAfter: OTP_RESEND_MS / 1000 });
+});
+
+// POST /drafts/:code/otp/verify
+app.post('/drafts/:code/otp/verify', async (c) => {
+  await hitRateLimit(c.env.DB, `verify:ip:${clientIp(c)}`, RATE.verifyPerIpHour);
+  const row = await loadDraft(c);
+  const body = await readJson(c);
+  const email = parseEmail(body.email);
+  if (!email) throw new ApiError(400, 'invalid_email', 'Email không hợp lệ.');
+  const otp = typeof body.otp === 'string' ? body.otp.trim() : '';
+  if (!/^\d{6}$/.test(otp)) throw new ApiError(400, 'invalid_otp', 'Mã xác minh gồm 6 chữ số.');
+
+  const now = Date.now();
+  // Giữ chỗ một lần thử TRƯỚC khi so sánh (chặn thử song song vượt quá 5 lần).
+  const rec = await c.env.DB.prepare(
+    `UPDATE otp_codes SET attempts = attempts + 1 WHERE code = ?1 AND attempts < ?2
+     RETURNING email, otp_hash, expires_at, attempts`,
+  )
+    .bind(row.code, OTP_MAX_ATTEMPTS)
+    .first<{ email: string; otp_hash: string; expires_at: number; attempts: number }>();
+  if (!rec) {
+    const exists = await c.env.DB.prepare('SELECT 1 AS x FROM otp_codes WHERE code = ?1').bind(row.code).first();
+    if (exists) {
+      throw new ApiError(429, 'otp_locked', 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.');
+    }
+    throw new ApiError(400, 'otp_not_found', 'Chưa có mã xác minh hoặc mã đã hết hạn. Vui lòng yêu cầu mã mới.');
+  }
+  if (rec.expires_at <= now) {
+    throw new ApiError(400, 'otp_expired', 'Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới.');
+  }
+  const hash = await otpHash(c.env, row.code, email, otp);
+  if (!constantTimeEqual(hash, rec.otp_hash)) {
+    const left = OTP_MAX_ATTEMPTS - rec.attempts;
+    if (left <= 0) throw new ApiError(429, 'otp_locked', 'Bạn đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.');
+    throw new ApiError(400, 'otp_invalid', `Mã xác minh không đúng. Còn ${left} lần thử.`, { attemptsLeft: left });
+  }
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      'UPDATE invitations SET email = ?2, email_norm = ?3, email_verified_at = ?4, updated_at = ?4 WHERE code = ?1',
+    ).bind(row.code, email, normalizeEmailForQuota(email), now),
+    c.env.DB.prepare('DELETE FROM otp_codes WHERE code = ?1').bind(row.code),
+  ]);
+  return c.json({ ok: true });
+});
+
+// POST /drafts/:code/publish (T)
+app.post('/drafts/:code/publish', async (c) => {
+  await hitRateLimit(c.env.DB, `publish:ip:${clientIp(c)}`, RATE.publishPerIpDay);
+  const row = await loadDraft(c);
+  await turnstile(c);
+  const body = await readJson(c);
+  if (body.plan === 'paid') {
+    throw new ApiError(400, 'not_implemented', 'Gói trả phí sẽ có ở giai đoạn sau.');
+  }
+  if (body.plan !== 'free') throw new ApiError(400, 'invalid_plan', 'Gói không hợp lệ.');
+  if (body.consent !== true) {
+    throw new ApiError(400, 'consent_required', 'Vui lòng đồng ý với điều khoản và chính sách quyền riêng tư.');
+  }
+  if (row.status === 'building') return c.json({ status: 'building' });
+  requireEditable(row);
+  if (row.email_verified_at === null || !row.email_norm) {
+    throw new ApiError(403, 'email_not_verified', 'Vui lòng xác minh email trước khi tạo thiệp.');
+  }
+
+  const now = Date.now();
+  const expiresAt = now + FREE_PLAN_DAYS * 86400_000;
+  let userData: unknown;
+  try {
+    userData = JSON.parse(row.data_json);
+  } catch {
+    userData = {};
+  }
+  const merged = buildSystemData(c.env, userData, row.code, 'free', expiresAt);
+  const v = validateInvitationData(merged);
+  const errors = v.ok ? [] : [...v.errors];
+  errors.push(...checkMediaOwnership(merged, row.code));
+  if (typeof merged.template === 'string' && !templateIds().has(merged.template)) {
+    errors.push('template: mẫu thiệp không tồn tại');
+  }
+  if (errors.length) {
+    throw new ApiError(422, 'invalid_data', 'Thông tin thiệp chưa đầy đủ hoặc chưa hợp lệ.', { errors });
+  }
+
+  const used = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM invitations
+      WHERE email_norm = ?1 AND plan = 'free' AND submitted_at > ?2 AND code != ?3`,
+  )
+    .bind(row.email_norm, now - FREE_QUOTA_WINDOW_MS, row.code)
+    .first<{ n: number }>();
+  if ((used?.n ?? 0) >= FREE_PER_EMAIL) {
+    throw new ApiError(
+      429,
+      'email_quota',
+      `Mỗi email chỉ tạo được ${FREE_PER_EMAIL} thiệp miễn phí trong 30 ngày.`,
+    );
+  }
+
+  const upd = await c.env.DB.prepare(
+    `UPDATE invitations SET status = 'building', plan = 'free', expires_at = ?2, submitted_at = ?3,
+       build_error = NULL, updated_at = ?3
+     WHERE code = ?1 AND status IN ('draft', 'failed')`,
+  )
+    .bind(row.code, expiresAt, now)
+    .run();
+  if (upd.meta.changes !== 1) throw new ApiError(409, 'conflict', 'Trạng thái thiệp vừa thay đổi, vui lòng thử lại.');
+
+  let queued = false;
+  if (c.env.BUILD_QUEUE) {
+    try {
+      await c.env.BUILD_QUEUE.send({ code: row.code });
+      queued = true;
+    } catch (e) {
+      console.error('[publish] gửi Queue lỗi, build trực tiếp:', e);
+    }
+  }
+  if (!queued) {
+    const wait = background(
+      c,
+      buildInvitation(c.env, row.code).catch((e) => console.error('[publish] build lỗi:', e)),
+    );
+    if (wait) await wait;
+  }
+  return c.json({ status: 'building' });
+});
+
+// GET /drafts/:code/status
+app.get('/drafts/:code/status', async (c) => {
+  const row = await loadDraft(c);
+  const status = effectiveStatus(row);
+  return c.json({
+    status,
+    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code) : undefined,
+    expiresAt: iso(row.expires_at),
+    error: row.status === 'failed' ? (row.build_error ?? undefined) : undefined,
+  });
+});

@@ -1,0 +1,32 @@
+/** Message đẩy vào Queue `songhy-build`. */
+export interface BuildMessage {
+  code: string;
+}
+
+/** Bindings của Worker API (khớp với wrangler.jsonc). */
+export interface Env {
+  /** Domain gốc, thiệp ở `<mã>.<ROOT_DOMAIN>`. */
+  ROOT_DOMAIN: string;
+  /** Origin của builder, ví dụ `https://songhy.hitechviet.vn` (CORS + link sửa bản nháp). */
+  BUILDER_ORIGIN: string;
+  /** `log` (mặc định, in OTP ra log) hoặc `resend`. */
+  OTP_DELIVERY?: string;
+  /** Địa chỉ gửi email OTP, ví dụ `Song Hỷ <no-reply@hitechviet.vn>`. */
+  MAIL_FROM?: string;
+  /** Sitekey Turnstile công khai (tham khảo – builder tự nhúng). */
+  TURNSTILE_SITE_KEY?: string;
+  /** GA4 measurement id của nền tảng, chèn vào thiệp khi build (tuỳ chọn). */
+  GA4_MEASUREMENT_ID?: string;
+
+  // Secrets
+  TURNSTILE_SECRET?: string;
+  OTP_PEPPER?: string;
+  RESEND_API_KEY?: string;
+
+  DB: D1Database;
+  BUCKET: R2Bucket;
+  /** Producer Queue `songhy-build`. Không có → build bằng `ctx.waitUntil` (fallback). */
+  BUILD_QUEUE?: Queue<BuildMessage>;
+}
+
+export type AppEnv = { Bindings: Env };

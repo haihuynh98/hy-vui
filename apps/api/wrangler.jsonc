@@ -1,4 +1,4 @@
-// Cấu hình Worker API. Xem docs/phase-0.md.
+// Cấu hình Worker API Song Hỷ (`songhy-api`). Hợp đồng: docs/phase-1-api.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "songhy-api",
@@ -10,17 +10,44 @@
   // Account chứa zone hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
   "account_id": "88765c3943a12796b64544c2b60bf7bf",
 
+  // Chỉ phục vụ qua api.hitechviet.vn. Route cụ thể thắng route wildcard *.hitechviet.vn/* của
+  // songhy-site, và DNS wildcard `*` đã phủ `api` nên không cần bản ghi riêng.
+  "workers_dev": false,
+  "routes": [{ "pattern": "api.hitechviet.vn/*", "zone_name": "hitechviet.vn" }],
+
   "vars": {
-    "ROOT_DOMAIN": "hitechviet.vn"
+    "ROOT_DOMAIN": "hitechviet.vn",
+    "BUILDER_ORIGIN": "https://songhy.hitechviet.vn",
+    // `log`: in OTP ra log Worker (wrangler tail). `resend`: gửi email qua Resend (cần secret RESEND_API_KEY).
+    "OTP_DELIVERY": "log",
+    "MAIL_FROM": "Song Hỷ <no-reply@hitechviet.vn>",
+    // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain songhy.hitechviet.vn.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook"
+  },
+  // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn).
+  // Dev: apps/api/.dev.vars (xem .dev.vars.example).
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "songhy-db",
+      "database_id": "f388d83e-ab89-429c-a3eb-2c5f6bea089c",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "songhy-assets" }],
+
+  // Build thiệp tách khỏi request: publish → Queue → consumer (cùng Worker) → R2 sites/<mã>/index.html.
+  "queues": {
+    "producers": [{ "binding": "BUILD_QUEUE", "queue": "songhy-build" }],
+    "consumers": [
+      {
+        "queue": "songhy-build",
+        "max_batch_size": 5,
+        "max_batch_timeout": 1,
+        "max_retries": 3,
+        "dead_letter_queue": "songhy-build-dlq"
+      }
+    ]
   }
-
-  // Khi có domain: phục vụ API tại api.<domain> bằng Custom Domain
-  // (subdomain `api` đã nằm trong danh sách dành riêng nên site-worker sẽ không coi là thiệp).
-  // Custom Domain được ưu tiên hơn route wildcard *.<domain>/* của site-worker.
-  // CHƯA bật ở giai đoạn 0 (chưa deploy API). Khi bật, chú ý api.hitechviet.vn chưa được dùng.
-  // "routes": [
-  //   { "pattern": "api.hitechviet.vn", "custom_domain": true }
-  // ]
-
-  // Giai đoạn 1 sẽ thêm D1 `DB`, R2 `BUCKET`, Queues… dùng chung với site-worker.
 }
