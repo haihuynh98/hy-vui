@@ -8,3 +8,4 @@ _to_delete/
 *.log
 coverage/
 dist-sample/
+.claude/worktrees/
