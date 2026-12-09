@@ -1,0 +1,44 @@
+// Cấu hình Worker phục vụ thiệp. Xem hướng dẫn đầy đủ trong docs/phase-0.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "wedding-site",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Tắt URL *.workers.dev – thiệp chỉ được phục vụ qua domain thật.
+  "workers_dev": false,
+
+  "vars": {
+    // TODO(người dùng): đổi thành domain thật sau khi mua, ví dụ "thiepcuoi.vn".
+    "ROOT_DOMAIN": "example.vn"
+  },
+
+  // Route cần domain thật đã thêm vào Cloudflare (zone). Bỏ comment khi đã có domain
+  // và đổi example.vn thành domain thật. KHÔNG bật khi ROOT_DOMAIN vẫn là example.vn.
+  // "routes": [
+  //   { "pattern": "*.example.vn/*", "zone_name": "example.vn" },
+  //   { "pattern": "example.vn/*", "zone_name": "example.vn" }
+  // ],
+
+  // D1: metadata thiệp (bảng invitations, ...). Giai đoạn 0 chưa dùng tới, chỉ khai báo sẵn.
+  // `wrangler dev` dùng bản D1 giả lập cục bộ (.wrangler/state) nên id placeholder vẫn chạy được.
+  // TODO(người dùng): chạy `npx wrangler d1 create wedding-db` rồi dán database_id thật vào đây.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wedding-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+
+  // R2: ảnh, nhạc, HTML đã build (sites/<mã>/index.html).
+  // TODO(người dùng): chạy `npx wrangler r2 bucket create wedding-assets` trước khi deploy.
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "wedding-assets"
+    }
+  ]
+}

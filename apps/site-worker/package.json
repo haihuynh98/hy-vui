@@ -1,0 +1,25 @@
+{
+  "name": "@wedding/site-worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Worker phục vụ trang thiệp tại <mã>.<ROOT_DOMAIN> và <ROOT_DOMAIN>/t/<mã>",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@wedding/shared": "*",
+    "hono": "^4.13.24"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
+  }
+}

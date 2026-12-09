@@ -1,0 +1,23 @@
+// Cấu hình Worker API. Xem docs/phase-0.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "wedding-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  "vars": {
+    // TODO(người dùng): đổi thành domain thật.
+    "ROOT_DOMAIN": "example.vn"
+  }
+
+  // Khi có domain: phục vụ API tại api.<domain> bằng Custom Domain
+  // (subdomain `api` đã nằm trong danh sách dành riêng nên site-worker sẽ không coi là thiệp).
+  // Custom Domain được ưu tiên hơn route wildcard *.<domain>/* của site-worker.
+  // "routes": [
+  //   { "pattern": "api.example.vn", "custom_domain": true }
+  // ]
+
+  // Giai đoạn 1 sẽ thêm D1 `DB`, R2 `BUCKET`, Queues… dùng chung với site-worker.
+}

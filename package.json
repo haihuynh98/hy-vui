@@ -1,0 +1,22 @@
+{
+  "name": "wedding-online",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Nền tảng thiệp cưới online – monorepo (npm workspaces)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:site": "npm run dev -w @wedding/site-worker",
+    "dev:api": "npm run dev -w @wedding/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "deploy:site": "npm run deploy -w @wedding/site-worker",
+    "deploy:api": "npm run deploy -w @wedding/api"
+  }
+}

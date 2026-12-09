@@ -1,0 +1,18 @@
+{
+  "name": "@wedding/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Types và hàm thuần dùng chung giữa các Worker và builder",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
