@@ -49,19 +49,45 @@ export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'webhooks',
   'ns1',
   'ns2',
+  // Tên nền tảng – host chính `songhy.<domain>` (PLATFORM_HOST).
+  'songhy',
 ]);
 
-export function isReservedSubdomain(label: string): boolean {
-  return RESERVED_SUBDOMAINS.has(label.toLowerCase());
+/**
+ * Tập subdomain dành riêng bổ sung (ví dụ các subdomain đang dùng cho website khác
+ * trên cùng domain). Phần tử nên ở dạng chữ thường – dùng `parseReservedList` để tạo.
+ */
+export type ExtraReserved = ReadonlySet<string>;
+
+/**
+ * Tách chuỗi phân tách bằng dấu phẩy (ví dụ biến môi trường `EXTRA_RESERVED`
+ * = "shop, news,cdn2") thành tập nhãn chữ thường, bỏ khoảng trắng và phần tử rỗng.
+ */
+export function parseReservedList(value: string | null | undefined): ExtraReserved {
+  if (!value) return new Set();
+  return new Set(
+    value
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length > 0),
+  );
 }
 
-/** Kiểm tra một chuỗi có phải mã thiệp hợp lệ không (đã ở dạng chữ thường). */
-export function isValidInvitationCode(code: string): boolean {
+export function isReservedSubdomain(label: string, extraReserved?: ExtraReserved): boolean {
+  const l = label.toLowerCase();
+  return RESERVED_SUBDOMAINS.has(l) || (extraReserved?.has(l) ?? false);
+}
+
+/**
+ * Kiểm tra một chuỗi có phải mã thiệp hợp lệ không (đã ở dạng chữ thường).
+ * `extraReserved` (tuỳ chọn): các nhãn bị chặn thêm ngoài `RESERVED_SUBDOMAINS`.
+ */
+export function isValidInvitationCode(code: string, extraReserved?: ExtraReserved): boolean {
   if (code.length < INVITATION_CODE_MIN_LENGTH || code.length > INVITATION_CODE_MAX_LENGTH) {
     return false;
   }
   if (!CODE_PATTERN.test(code)) return false;
-  return !isReservedSubdomain(code);
+  return !isReservedSubdomain(code, extraReserved);
 }
 
 /**
@@ -99,8 +125,14 @@ export type HostMatch =
  * Chỉ chấp nhận subdomain cấp 1 (`abc.example.vn`). Subdomain nhiều cấp
  * (`a.b.example.vn`) bị coi là `invalid` vì Universal SSL của Cloudflare
  * chỉ phủ wildcard cấp 1.
+ *
+ * `extraReserved` (tuỳ chọn): nhãn subdomain bị chặn thêm → trả `invalid`.
  */
-export function parseHost(host: string | null | undefined, rootDomain: string): HostMatch {
+export function parseHost(
+  host: string | null | undefined,
+  rootDomain: string,
+  extraReserved?: ExtraReserved,
+): HostMatch {
   const h = normalizeHost(host);
   const root = normalizeHost(rootDomain);
   if (!h || !root) return { kind: 'foreign' };
@@ -112,7 +144,7 @@ export function parseHost(host: string | null | undefined, rootDomain: string): 
 
   const label = h.slice(0, -suffix.length);
   if (label.includes('.')) return { kind: 'invalid', label };
-  if (!isValidInvitationCode(label)) return { kind: 'invalid', label };
+  if (!isValidInvitationCode(label, extraReserved)) return { kind: 'invalid', label };
   return { kind: 'invitation', code: label };
 }
 
@@ -122,7 +154,8 @@ export function parseHost(host: string | null | undefined, rootDomain: string): 
 export function parseInvitationSubdomain(
   host: string | null | undefined,
   rootDomain: string,
+  extraReserved?: ExtraReserved,
 ): string | null {
-  const match = parseHost(host, rootDomain);
+  const match = parseHost(host, rootDomain, extraReserved);
   return match.kind === 'invitation' ? match.code : null;
 }

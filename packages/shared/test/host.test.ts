@@ -4,6 +4,7 @@ import {
   normalizeHost,
   parseHost,
   parseInvitationSubdomain,
+  parseReservedList,
 } from '../src/host';
 import { isInvitationStatus } from '../src/invitation';
 
@@ -46,7 +47,7 @@ describe('isValidInvitationCode', () => {
     expect(isValidInvitationCode(code)).toBe(false);
   });
 
-  it.each(['www', 'api', 'admin', 'app', 'mail'])('chặn từ khoá dành riêng: %s', (code) => {
+  it.each(['www', 'api', 'admin', 'app', 'mail', 'songhy'])('chặn từ khoá dành riêng: %s', (code) => {
     expect(isValidInvitationCode(code)).toBe(false);
   });
 });
@@ -93,6 +94,30 @@ describe('parseInvitationSubdomain', () => {
     expect(parseInvitationSubdomain('example.vn', ROOT)).toBeNull();
     expect(parseInvitationSubdomain('www.example.vn', ROOT)).toBeNull();
     expect(parseInvitationSubdomain('api.example.vn', ROOT)).toBeNull();
+  });
+});
+
+describe('extraReserved (EXTRA_RESERVED)', () => {
+  it('parseReservedList tách dấu phẩy, bỏ khoảng trắng, chữ thường, bỏ rỗng', () => {
+    expect([...parseReservedList(' Shop, news ,,CDN2 ')]).toEqual(['shop', 'news', 'cdn2']);
+    expect(parseReservedList('').size).toBe(0);
+    expect(parseReservedList(undefined).size).toBe(0);
+  });
+
+  it('isValidInvitationCode chặn thêm nhãn trong extraReserved', () => {
+    const extra = parseReservedList('shop,news');
+    expect(isValidInvitationCode('shop')).toBe(true);
+    expect(isValidInvitationCode('shop', extra)).toBe(false);
+    expect(isValidInvitationCode('test', extra)).toBe(true);
+    expect(isValidInvitationCode('api', extra)).toBe(false);
+  });
+
+  it('parseHost coi nhãn trong extraReserved là invalid, giữ tương thích khi bỏ trống', () => {
+    const extra = parseReservedList('shop');
+    expect(parseHost('shop.example.vn', ROOT)).toEqual({ kind: 'invitation', code: 'shop' });
+    expect(parseHost('Shop.example.vn', ROOT, extra)).toEqual({ kind: 'invalid', label: 'shop' });
+    expect(parseHost('test.example.vn', ROOT, extra)).toEqual({ kind: 'invitation', code: 'test' });
+    expect(parseInvitationSubdomain('shop.example.vn', ROOT, extra)).toBeNull();
   });
 });
 

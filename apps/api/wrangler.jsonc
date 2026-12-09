@@ -1,22 +1,25 @@
 // Cấu hình Worker API. Xem docs/phase-0.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "wedding-api",
+  "name": "songhy-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
+  // Account chứa zone hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
+  "account_id": "88765c3943a12796b64544c2b60bf7bf",
+
   "vars": {
-    // TODO(người dùng): đổi thành domain thật.
-    "ROOT_DOMAIN": "example.vn"
+    "ROOT_DOMAIN": "hitechviet.vn"
   }
 
   // Khi có domain: phục vụ API tại api.<domain> bằng Custom Domain
   // (subdomain `api` đã nằm trong danh sách dành riêng nên site-worker sẽ không coi là thiệp).
   // Custom Domain được ưu tiên hơn route wildcard *.<domain>/* của site-worker.
+  // CHƯA bật ở giai đoạn 0 (chưa deploy API). Khi bật, chú ý api.hitechviet.vn chưa được dùng.
   // "routes": [
-  //   { "pattern": "api.example.vn", "custom_domain": true }
+  //   { "pattern": "api.hitechviet.vn", "custom_domain": true }
   // ]
 
   // Giai đoạn 1 sẽ thêm D1 `DB`, R2 `BUCKET`, Queues… dùng chung với site-worker.

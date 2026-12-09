@@ -1,4 +1,6 @@
-# Wedding Online
+# Song Hỷ
+
+_Slug: `songhy`. Trang chủ: `https://songhy.hitechviet.vn`; thiệp: `https://<mã>.hitechviet.vn` (ví dụ `demo`)._
 
 Nền tảng thiệp cưới online: chọn mẫu, nhập thông tin, bấm "Tạo thiệp" → trang thiệp tĩnh tại `<mã-thiệp>.<domain>`.
 Kế hoạch: [`docs/plan.md`](docs/plan.md). Quy ước dự án: [`CLAUDE.md`](CLAUDE.md).
@@ -8,8 +10,8 @@ Hướng dẫn giai đoạn 0 (domain, DNS, deploy): [`docs/phase-0.md`](docs/ph
 
 ```
 apps/
-  site-worker/     Worker phục vụ thiệp (Hono) – <mã>.<ROOT_DOMAIN> và <ROOT_DOMAIN>/t/<mã>
-  api/             Worker API (Hono) – hiện có GET /health
+  site-worker/     Worker phục vụ thiệp (Hono) – <mã>.<ROOT_DOMAIN> và <PLATFORM_HOST>/t/<mã> (songhy-site)
+  api/             Worker API (Hono) – hiện có GET /health (songhy-api)
   builder/         Trang công cụ tạo thiệp (placeholder, dựng ở giai đoạn 1)
 packages/
   shared/          Types và hàm thuần dùng chung (InvitationStatus, parseHost, …)
@@ -37,5 +39,5 @@ npm run deploy:api
 Thử subdomain khi chạy cục bộ:
 
 ```bash
-curl -i -H "Host: test.example.vn" http://127.0.0.1:8787/
+curl -i -H "Host: demo.hitechviet.vn" http://127.0.0.1:8787/
 ```

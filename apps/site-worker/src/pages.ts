@@ -34,12 +34,12 @@ ${opts.body}
 </html>`;
 }
 
-/** Trang chào ở domain gốc và www. */
+/** Trang chủ nền tảng Song Hỷ (PLATFORM_HOST, hoặc domain gốc khi không passthrough). */
 export function homePage(rootDomain: string): string {
   return layout({
-    title: 'Wedding Online',
+    title: 'Song Hỷ – Thiệp cưới online',
     noindex: false,
-    body: `    <h1>Wedding Online</h1>
+    body: `    <h1>Song Hỷ</h1>
     <p>Nền tảng thiệp cưới online – ${escapeHtml(rootDomain)}</p>`,
   });
 }

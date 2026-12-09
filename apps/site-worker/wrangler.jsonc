@@ -1,44 +1,52 @@
-// Cấu hình Worker phục vụ thiệp. Xem hướng dẫn đầy đủ trong docs/phase-0.md.
+// Cấu hình Worker phục vụ thiệp (Song Hỷ). Xem hướng dẫn đầy đủ trong docs/phase-0.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "wedding-site",
+  "name": "songhy-site",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
+  // Account chứa zone hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
+  "account_id": "88765c3943a12796b64544c2b60bf7bf",
+
   // Tắt URL *.workers.dev – thiệp chỉ được phục vụ qua domain thật.
   "workers_dev": false,
 
   "vars": {
-    // TODO(người dùng): đổi thành domain thật sau khi mua, ví dụ "thiepcuoi.vn".
-    "ROOT_DOMAIN": "example.vn"
+    "ROOT_DOMAIN": "hitechviet.vn",
+    // Host chính của nền tảng: trang chủ Song Hỷ + đường dẫn dự phòng /t/<mã>.
+    "PLATFORM_HOST": "songhy.hitechviet.vn",
+    // hitechviet.vn dùng chung với website tin tức có sẵn: mọi Host không phải thiệp
+    // (hitechviet.vn, www, subdomain dành riêng, Host lạ) được chuyển nguyên về origin.
+    "PASSTHROUGH_NON_INVITATION": "true",
+    // Subdomain đang dùng cho dịch vụ khác trên zone, phân tách bằng dấu phẩy (ví dụ "shop,news").
+    // Host có nhãn trong danh sách này không bao giờ thành thiệp → passthrough.
+    "EXTRA_RESERVED": ""
   },
 
-  // Route cần domain thật đã thêm vào Cloudflare (zone). Bỏ comment khi đã có domain
-  // và đổi example.vn thành domain thật. KHÔNG bật khi ROOT_DOMAIN vẫn là example.vn.
-  // "routes": [
-  //   { "pattern": "*.example.vn/*", "zone_name": "example.vn" },
-  //   { "pattern": "example.vn/*", "zone_name": "example.vn" }
-  // ],
+  // CHỈ route wildcard. KHÔNG thêm route "hitechviet.vn/*" – domain gốc là website tin tức,
+  // không đi qua Worker. Route "*.hitechviet.vn/*" cũng khớp www.hitechviet.vn,
+  // nhưng www là từ khoá dành riêng nên được passthrough nguyên về origin.
+  "routes": [
+    { "pattern": "*.hitechviet.vn/*", "zone_name": "hitechviet.vn" }
+  ],
 
   // D1: metadata thiệp (bảng invitations, ...). Giai đoạn 0 chưa dùng tới, chỉ khai báo sẵn.
-  // `wrangler dev` dùng bản D1 giả lập cục bộ (.wrangler/state) nên id placeholder vẫn chạy được.
-  // TODO(người dùng): chạy `npx wrangler d1 create wedding-db` rồi dán database_id thật vào đây.
+  // `wrangler dev` / vitest dùng bản D1 giả lập cục bộ (.wrangler/state).
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "wedding-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "songhy-db",
+      "database_id": "f388d83e-ab89-429c-a3eb-2c5f6bea089c"
     }
   ],
 
   // R2: ảnh, nhạc, HTML đã build (sites/<mã>/index.html).
-  // TODO(người dùng): chạy `npx wrangler r2 bucket create wedding-assets` trước khi deploy.
   "r2_buckets": [
     {
       "binding": "BUCKET",
-      "bucket_name": "wedding-assets"
+      "bucket_name": "songhy-assets"
     }
   ]
 }

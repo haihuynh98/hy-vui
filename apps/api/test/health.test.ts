@@ -9,7 +9,7 @@ describe('API', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; service: string };
     expect(body.ok).toBe(true);
-    expect(body.service).toBe('wedding-api');
+    expect(body.service).toBe('songhy-api');
   });
 
   it('route lạ trả 404 JSON', async () => {
