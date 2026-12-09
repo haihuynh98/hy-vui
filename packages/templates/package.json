@@ -1,0 +1,23 @@
+{
+  "name": "@wedding/templates",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Engine sinh trang thiệp tĩnh (một file HTML) từ InvitationData – chạy được trong Cloudflare Worker và trình duyệt",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "render:sample": "node scripts/render-sample.mjs"
+  },
+  "dependencies": {
+    "@wedding/shared": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

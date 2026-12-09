@@ -1,0 +1,44 @@
+{
+  "id": "truyen-thong",
+  "name": "Truyền thống đỏ – vàng",
+  "description": "Nền đỏ son, viền vàng kim và chữ song hỷ 囍 – trang trọng theo lối truyền thống.",
+  "palettes": [
+    {
+      "id": "do-vang",
+      "name": "Đỏ son – vàng kim",
+      "colors": {
+        "bg": "#7A1515",
+        "ink": "#F6E7CF",
+        "gold": "#E2C17D",
+        "cream": "#FFF6E6",
+        "creamink": "#4A1A12",
+        "accent": "#7A1515",
+        "btnink": "#5A0F0F",
+        "soft": "#EBCFA8",
+        "line": "#A23A2E",
+        "ph": "#8F2A22",
+        "ph2": "#9A3326"
+      }
+    },
+    {
+      "id": "xanh-ngoc",
+      "name": "Xanh ngọc – vàng kim",
+      "colors": {
+        "bg": "#0F4C45",
+        "ink": "#EEF2E4",
+        "gold": "#E2C17D",
+        "cream": "#FFF8EA",
+        "creamink": "#1E3A35",
+        "accent": "#0F4C45",
+        "btnink": "#0B3A34",
+        "soft": "#D6E3CF",
+        "line": "#2E6B62",
+        "ph": "#1B5C54",
+        "ph2": "#236960"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["Playfair Display", "Be Vietnam Pro"]
+}

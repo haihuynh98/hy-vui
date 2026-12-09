@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Chỉ dùng API chuẩn ES (không DOM, không Node) để chạy được cả trong Worker lẫn trình duyệt.
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src", "test"]
+}

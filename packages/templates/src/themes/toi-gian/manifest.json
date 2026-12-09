@@ -1,0 +1,46 @@
+{
+  "id": "toi-gian",
+  "name": "Tối giản",
+  "description": "Nền kem, chữ serif mảnh, nhiều khoảng trắng – thanh lịch và dễ đọc.",
+  "palettes": [
+    {
+      "id": "kem",
+      "name": "Kem",
+      "colors": {
+        "bg": "#FAF8F3",
+        "ink": "#2B2622",
+        "muted": "#6B625A",
+        "soft": "#9A8C7C",
+        "text2": "#4A433D",
+        "line": "#CFC6BA",
+        "line2": "#DDD4C8",
+        "card": "#FFFFFF",
+        "cardline": "#E6DED2",
+        "ph": "#E8E1D6",
+        "ph2": "#DFD7CA",
+        "qrline": "#B8AD9F"
+      }
+    },
+    {
+      "id": "xam-tro",
+      "name": "Xám tro",
+      "colors": {
+        "bg": "#F4F4F1",
+        "ink": "#23272A",
+        "muted": "#5F666B",
+        "soft": "#8A9298",
+        "text2": "#3F464B",
+        "line": "#C6CBCD",
+        "line2": "#D5D9DA",
+        "card": "#FFFFFF",
+        "cardline": "#E1E4E4",
+        "ph": "#E2E5E4",
+        "ph2": "#D8DCDB",
+        "qrline": "#A9B0B3"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["Cormorant Garamond", "Be Vietnam Pro"]
+}

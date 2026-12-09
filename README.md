@@ -14,7 +14,9 @@ apps/
   api/             Worker API (Hono) – hiện có GET /health (songhy-api)
   builder/         Trang công cụ tạo thiệp (placeholder, dựng ở giai đoạn 1)
 packages/
-  shared/          Types và hàm thuần dùng chung (InvitationStatus, parseHost, …)
+  shared/          Types và hàm thuần dùng chung: hợp đồng InvitationData + validateInvitationData,
+                   danh sách ngân hàng VietQR, parseHost, …
+  templates/       Engine sinh trang thiệp (render(data) → 1 file HTML), 3 mẫu: toi-gian, truyen-thong, hoa-pastel
 templates/         5 mẫu HTML tĩnh + ảnh chụp
 docs/              plan.md, phase-0.md
 ```
@@ -32,6 +34,7 @@ npm test             # test mọi workspace
 npm run typecheck    # tsc --noEmit mọi workspace
 npm run dev:site     # site-worker tại http://localhost:8787
 npm run dev:api      # api tại http://localhost:8788
+npm run render:sample -w @wedding/templates   # xuất thiệp mẫu ra packages/templates/dist-sample/
 npm run deploy:site  # cần wrangler login + domain thật (xem docs/phase-0.md)
 npm run deploy:api
 ```

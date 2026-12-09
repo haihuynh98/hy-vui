@@ -7,3 +7,4 @@ dist/
 _to_delete/
 *.log
 coverage/
+dist-sample/

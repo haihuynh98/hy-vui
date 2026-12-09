@@ -1,0 +1,38 @@
+{
+  "id": "hoa-pastel",
+  "name": "Hoa pastel",
+  "description": "Hồng phấn và xanh lá xô thơm, khung ảnh vòm, chữ viết tay – trẻ trung, dịu dàng.",
+  "palettes": [
+    {
+      "id": "hong-xo-thom",
+      "name": "Hồng phấn – xô thơm",
+      "colors": {
+        "bg": "#FBEFF0",
+        "ink": "#3D3335",
+        "accent": "#4E6A52",
+        "muted": "#6E5A5E",
+        "card": "#FFFFFF",
+        "ph": "#F3D9DD",
+        "ph2": "#DCE6D8",
+        "qrline": "#C9A5AB"
+      }
+    },
+    {
+      "id": "oai-huong",
+      "name": "Oải hương",
+      "colors": {
+        "bg": "#F3F0FA",
+        "ink": "#35323D",
+        "accent": "#5B4E7A",
+        "muted": "#6A6478",
+        "card": "#FFFFFF",
+        "ph": "#E4DDF3",
+        "ph2": "#DDE8E6",
+        "qrline": "#B3A8CC"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 21 },
+  "fonts": ["Dancing Script", "Nunito"]
+}
