@@ -14,6 +14,9 @@
   "scripts": {
     "dev:site": "npm run dev -w @wedding/site-worker",
     "dev:api": "npm run dev -w @wedding/api",
+    "dev:builder": "npm run dev -w @wedding/builder",
+    "build:builder": "npm run build -w @wedding/builder",
+    "deploy:builder": "npm run deploy -w @wedding/builder",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "deploy:site": "npm run deploy -w @wedding/site-worker",

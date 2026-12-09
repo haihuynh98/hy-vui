@@ -1,0 +1,3 @@
+# Root .gitignore bỏ qua `.env*` – hai file dưới đây chỉ chứa giá trị công khai (không có bí mật).
+!.env.development
+!.env.production

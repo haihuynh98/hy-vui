@@ -1,0 +1,34 @@
+{
+  "name": "@wedding/builder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Trang công cụ tạo thiệp Song Hỷ (Vite + React SPA, deploy Worker songhy-web có static assets)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "mock": "tsx mock/server.ts",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview --port 5173",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@wedding/shared": "*",
+    "@wedding/templates": "*",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
+  }
+}
