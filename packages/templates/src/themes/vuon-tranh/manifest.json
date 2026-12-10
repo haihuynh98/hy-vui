@@ -1,0 +1,46 @@
+{
+  "id": "vuon-tranh",
+  "name": "Vườn tranh",
+  "description": "Khu vườn vẽ nét như tranh khắc, cổng vườn mở đón khách – đẹp cả khi chưa có ảnh cưới.",
+  "palettes": [
+    {
+      "id": "o-liu",
+      "name": "Ô liu",
+      "colors": {
+        "bg": "#F4F1E6",
+        "ink": "#2F3326",
+        "muted": "#63655A",
+        "ph": "#E8E4D2",
+        "ph2": "#DEE1CD",
+        "card": "#FBF9F2",
+        "line": "#5D6B48",
+        "rail": "#CDD1B8",
+        "accent": "#B08A4A",
+        "on": "#FFFFFF"
+      }
+    },
+    {
+      "id": "lam-su",
+      "name": "Lam sứ",
+      "colors": {
+        "bg": "#F3F4F6",
+        "ink": "#1E2633",
+        "muted": "#5A6474",
+        "ph": "#E3E7EE",
+        "ph2": "#DAE2EC",
+        "card": "#FFFFFF",
+        "line": "#2E4A7A",
+        "rail": "#C5D0E0",
+        "accent": "#9C6B3C",
+        "on": "#FFFFFF"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 6, "gallery": 15 },
+  "fonts": ["Fraunces", "Literata"],
+  "order": 100,
+  "cover": { "variant": "doors" },
+  "ambient": "leaves",
+  "layout": "single"
+}

@@ -22,8 +22,8 @@ export { baoHy } from './bao-hy/theme';
 
 export { cuonPhim } from './cuon-phim/theme';
 
-// export { demSao } from './dem-sao/theme';
+export { demSao } from './dem-sao/theme';
 
-// export { vuonTranh } from './vuon-tranh/theme';
+export { vuonTranh } from './vuon-tranh/theme';
 
-// export { chiaDoi } from './chia-doi/theme';
+export { chiaDoi } from './chia-doi/theme';

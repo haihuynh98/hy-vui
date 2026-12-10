@@ -1,0 +1,46 @@
+{
+  "id": "dem-sao",
+  "name": "Đêm sao",
+  "description": "Nền xanh đêm, ánh vàng nhạt, chòm sao hình trái tim nối hai người – mẫu tông tối cho tiệc cưới buổi tối.",
+  "palettes": [
+    {
+      "id": "xanh-dem",
+      "name": "Xanh đêm – vàng nhạt",
+      "colors": {
+        "bg": "#0F1A2E",
+        "deep": "#09111F",
+        "ink": "#EDE6D3",
+        "muted": "#A9B1C2",
+        "ph": "#182640",
+        "ph2": "#1F3050",
+        "card": "#14213A",
+        "line": "#2C3D5E",
+        "accent": "#E3C98B",
+        "on": "#0F1A2E"
+      }
+    },
+    {
+      "id": "tim-than",
+      "name": "Tím than – bạc",
+      "colors": {
+        "bg": "#1B1626",
+        "deep": "#110D19",
+        "ink": "#ECE8F2",
+        "muted": "#ABA4BC",
+        "ph": "#262036",
+        "ph2": "#30294A",
+        "card": "#221C31",
+        "line": "#3D3452",
+        "accent": "#C9CCD6",
+        "on": "#1B1626"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["Cormorant Infant", "Manrope", "Corinthia"],
+  "order": 90,
+  "cover": { "variant": "fold" },
+  "ambient": "stars",
+  "layout": "single"
+}
