@@ -12,7 +12,7 @@
 | API (D1, R2, OTP, Turnstile, rate limit, Queue build) | `songhy-api` | https://api.hitechviet.vn |
 | Thiệp | `songhy-site` | https://`<mã>`.hitechviet.vn |
 
-- Engine template `@wedding/templates`: 3 mẫu Tối giản, Truyền thống, Hoa pastel.
+- Engine template `@wedding/templates`: **11 mẫu** (10/12): Tối giản, Truyền thống, Hoa pastel, Tem sáp, Tạp chí, Rượu vang, Báo hỷ, Cuộn phim, Đêm sao, Vườn tranh, Hai khung. Khảo sát tham khảo: `docs/research/khao-sat-mau.md`.
 - **10/12 – mở rộng engine (phần D)** cho 8 mẫu mới: 6 kiểu màn mở (`classic/envelope/doors/fold/film/seal`),
   lịch tháng + âm lịch tự tính (`solarToLunar` trong shared, wizard tự gợi ý ngày âm), hiệu ứng rơi theo mẫu,
   hiện dần khi cuộn, nút Chữ lớn, hộp mừng cưới "Nhấn để mở", khung bố cục split, `composeBody` + registry
@@ -20,7 +20,7 @@
   **Tên khách mời riêng (`features.guestNames` + `guests`) đã xây nhưng ẨN** – API ép tắt khi build
   (`GUEST_NAMES_SELLABLE = false`), wizard chưa có UI; dự kiến bán như tuỳ chọn trả phí (xem plan mục 5).
 - Tài nguyên Cloudflare (account `88765c39…`): D1 `songhy-db`, R2 `songhy-assets`, Queue `songhy-build` + DLQ, Turnstile widget `songhy-builder` (sitekey `0x4AAAAAAGn0hSCShHkOtook`).
-- Test: shared 64, templates 54, api 33, builder 43, site-worker 52 – pass. Typecheck sạch.
+- Test: shared 86, templates 213, api 35, builder 44, site-worker 52 – pass. Typecheck sạch.
 - Chưa push lên remote nào (repo chỉ có ở máy).
 
 ## Đang chờ người dùng
@@ -36,6 +36,8 @@
 5. Rà nội dung trang `/chinh-sach` (email liên hệ `hotro@hitechviet.vn`, thời hạn giữ dữ liệu) về mặt pháp lý.
 
 ## Việc kỹ thuật còn tồn (làm tiếp)
+
+- Engine: dung lượng HTML các mẫu 50–58 KB, sát trần 60 KB → minify BASE_CSS/runtime; thêm kiểu mở `slide` (trượt ngang), nhãn đếm ngược tuỳ theme, `splitKey` cho khối cảm ơn, cờ "không cần ảnh hero", fold 2 bước, hook theo bảng màu; thống nhất vị trí test theme (THEMING.md ghi `test/themes/<id>.test.ts`, thực tế `test/themes-<id>.test.ts`).
 
 - Wizard: dữ liệu nhập trước khi có bản nháp trên server mất khi tải lại trang → lưu tạm localStorage.
 - Turnstile được nạp ngay ở bước 1; nên chỉ hiện khi cần token.
