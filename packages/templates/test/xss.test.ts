@@ -2,9 +2,9 @@ import type { InvitationData } from '@wedding/shared';
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, html, jsonForScript } from '../src/lib/html';
 import { sanitizeLinkUrl, sanitizeMediaUrl } from '../src/lib/url';
-import { render, sampleData } from '../src/index';
+import { listTemplates, render, sampleData } from '../src/index';
 
-const IDS = ['toi-gian', 'truyen-thong', 'hoa-pastel'];
+const IDS = listTemplates().map((t) => t.id);
 const SCRIPT = '<script>alert(1)</script>';
 const ATTR = '" onerror="alert(1)" x="';
 const IMG = '<img src=x onerror=alert(1)>';

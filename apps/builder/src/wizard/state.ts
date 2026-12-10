@@ -14,7 +14,7 @@ import type {
   PhotoSession,
   WeddingEvent,
 } from '@wedding/shared';
-import { EVENT_KIND_LABELS, INVITATION_LIMITS } from '@wedding/shared';
+import { EVENT_KIND_LABELS, INVITATION_LIMITS, lunarTextFromIsoDate } from '@wedding/shared';
 import { randomId } from '../lib/text';
 
 export interface EditableData {
@@ -153,7 +153,17 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
       if (a.field === 'lunarDate') {
         if (a.value) couple.lunarDate = a.value;
         else delete couple.lunarDate;
-      } else couple.weddingDate = a.value;
+      } else {
+        // Gợi ý ngày âm tự tính: chỉ ghi khi ô âm lịch đang trống hoặc vẫn là gợi ý của ngày cũ
+        // (người dùng đã tự sửa thì giữ nguyên).
+        const prevSuggestion = lunarTextFromIsoDate(couple.weddingDate);
+        if (!couple.lunarDate || couple.lunarDate === prevSuggestion) {
+          const next = lunarTextFromIsoDate(a.value);
+          if (next) couple.lunarDate = next;
+          else delete couple.lunarDate;
+        }
+        couple.weddingDate = a.value;
+      }
       return withData(s, { ...d, couple });
     }
     case 'addEvent': {

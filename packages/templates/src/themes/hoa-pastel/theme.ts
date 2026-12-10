@@ -1,3 +1,4 @@
+import { monthCalendar } from '../../components/calendar';
 import { cover as coverBlock } from '../../components/cover';
 import { families } from '../../components/families';
 import { giftCards, hasGift } from '../../components/gift';
@@ -19,6 +20,7 @@ const LEAF = raw(
 );
 
 const css = String.raw`
+:root{--fx-color:var(--petal);--tool-ink:var(--accent);--tool-line:transparent}
 body{font-family:'Nunito',system-ui,sans-serif}
 .sh-page{--wrap:1080px}
 .sh-brand{font-family:${SCRIPT};font-size:26px;color:var(--accent)}
@@ -82,7 +84,15 @@ img.sh-hero-media{object-fit:cover;height:auto}
 .sh-footer{padding-top:clamp(56px,9vw,104px)}
 .sh-share{color:var(--accent)}
 .sh-cover{background:var(--bg);color:var(--ink)}
-.sh-cover-inner{background:var(--card);border-radius:999px 999px 32px 32px;padding:72px 28px 44px;max-width:440px;box-shadow:0 8px 32px rgba(78,106,82,.12)}
+.sh-cover--classic .sh-cover-inner{background:var(--card);border-radius:999px 999px 32px 32px;padding:72px 28px 44px;max-width:440px;box-shadow:0 8px 32px rgba(78,106,82,.12)}
+.sh-cover{--cv-paper2:var(--ph);--cv-env:var(--card);--cv-seal:var(--accent)}
+.sh-cv-letter .sh-leaf{margin:0 auto}
+.sh-cv-mono{font-family:${SCRIPT};font-weight:700}
+.sh-sec--calendar .sh-h2{margin-bottom:24px}
+.sh-cal{padding:24px 16px;background:var(--card);border-radius:24px}
+.sh-cal-head{font-weight:700;color:var(--accent)}
+.sh-cal-d.is-wed::before{border-radius:50% 50% 50% 0;transform:rotate(-45deg) scale(.9)}
+.sh-gift-box{border:2px dashed var(--qrline);border-radius:20px;color:var(--accent);font-weight:700}
 .sh-cover .sh-leaf{margin:0 auto}
 .sh-cover-kicker{margin:20px 0 8px;font-size:15px;color:var(--muted)}
 .sh-cover-names{margin:0;font-family:${SCRIPT};font-weight:700;font-size:clamp(48px,13vw,72px);line-height:1.15;color:var(--accent)}
@@ -107,6 +117,10 @@ export const hoaPastel: Theme = {
 <section class="sh-hero">${heroImage(ctx)}${LEAF}<h1 class="sh-names">${n.groom} &amp; ${n.bride}</h1>${
       ctx.date ? html`<p class="sh-date">${dateLine(ctx)}</p>` : ''
     }${lunarLine(ctx)}${countdown(ctx)}</section>
+${(() => {
+  const cal = monthCalendar(ctx);
+  return cal.value ? section('calendar', 'Đánh dấu ngày này nhé', cal) : '';
+})()}
 ${section('invitation', 'Thân mời', families(ctx), {
   lead: 'Chúng mình rất mong được gặp bạn trong ngày vui, cùng chia sẻ khoảnh khắc hạnh phúc nhất của hai đứa.',
 })}

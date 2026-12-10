@@ -116,6 +116,8 @@ Trường hợp lệch: chuyển thiếu thì giữ `pending` và hiện số ti
 
 AdSense: duyệt cho tên miền gốc trước. Không đặt quảng cáo che màn mở thiệp hay hộp mừng cưới.
 
+Tuỳ chọn trả phí dự kiến – **tên khách mời riêng** (đã xây trong engine, đang ẨN): mỗi khách có link `?g=<mã>`, màn mở thiệp hiện "Thân gửi <tên>". Dữ liệu: `InvitationData.features.guestNames` + `guests[] { code [a-z0-9]{3,12}, name }` (tối đa 300). Hiện API luôn ép `features.guestNames=false` và bỏ `guests` khi publish/build (`GUEST_NAMES_SELLABLE = false` trong `apps/api/src/drafts.ts`); wizard chưa có giao diện. Khi mở bán: thêm UI nhập danh sách + sinh link, chỉ bật cờ khi đơn đã thanh toán có tuỳ chọn này.
+
 ## 6. Tracking
 
 | Công cụ | Dùng cho | Ghi chú |

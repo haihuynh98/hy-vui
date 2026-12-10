@@ -13,10 +13,12 @@ export function dateLine(ctx: RenderContext): string {
   return ctx.date ? `${ctx.date.weekday} · ${fmtDate(ctx.date)}` : '';
 }
 
-/** "Nhằm ngày 18 tháng Chạp năm Bính Ngọ" hoặc rỗng. */
+/**
+ * "Nhằm ngày 09 tháng Chạp năm Bính Ngọ": ngày âm nhập tay, không có thì tự tính từ ngày cưới.
+ * Rỗng nếu không có ngày cưới hợp lệ.
+ */
 export function lunarLine(ctx: RenderContext, prefix = 'Nhằm ngày'): SafeHtml {
-  const l = ctx.data.couple.lunarDate;
-  return l ? html`<p class="sh-lunar">${prefix} ${l}</p>` : html``;
+  return ctx.lunar ? html`<p class="sh-lunar">${prefix} ${ctx.lunar}</p>` : html``;
 }
 
 /** Ảnh cưới chính (hoặc khối màu). */

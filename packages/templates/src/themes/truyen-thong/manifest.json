@@ -15,6 +15,7 @@
         "accent": "#7A1515",
         "btnink": "#5A0F0F",
         "soft": "#EBCFA8",
+        "muted": "#EBCFA8",
         "line": "#A23A2E",
         "ph": "#8F2A22",
         "ph2": "#9A3326"
@@ -32,13 +33,18 @@
         "accent": "#0F4C45",
         "btnink": "#0B3A34",
         "soft": "#D6E3CF",
+        "muted": "#D6E3CF",
         "line": "#2E6B62",
         "ph": "#1B5C54",
         "ph2": "#236960"
       }
     }
   ],
-  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
   "maxImages": { "sessions": 8, "gallery": 18 },
-  "fonts": ["Playfair Display", "Be Vietnam Pro"]
+  "fonts": ["Playfair Display", "Be Vietnam Pro"],
+  "order": 20,
+  "cover": { "variant": "doors" },
+  "ambient": "hy",
+  "layout": "single"
 }

@@ -5,9 +5,16 @@ export function section(
   id: string,
   title: string | undefined,
   inner: SafeHtml,
-  opts: { lead?: string; before?: SafeHtml } = {},
+  opts: {
+    lead?: string;
+    before?: SafeHtml;
+    /** Bố cục split: khoá ảnh cột trái cần hiện khi section này vào giữa màn hình. */
+    splitKey?: string;
+  } = {},
 ): SafeHtml {
-  return html`<section class="sh-sec sh-sec--${id}" id="sh-${id}">${opts.before}${title ? html`<h2 class="sh-h2">${title}</h2>` : ''}${
+  return html`<section class="sh-sec sh-sec--${id}" id="sh-${id}"${
+    opts.splitKey ? html` data-sh-split-key="${opts.splitKey}"` : ''
+  }>${opts.before}${title ? html`<h2 class="sh-h2">${title}</h2>` : ''}${
     opts.lead ? html`<p class="sh-lead">${opts.lead}</p>` : ''
   }${inner}</section>`;
 }

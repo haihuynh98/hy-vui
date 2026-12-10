@@ -14,7 +14,8 @@
         "card": "#FFFFFF",
         "ph": "#F3D9DD",
         "ph2": "#DCE6D8",
-        "qrline": "#C9A5AB"
+        "qrline": "#C9A5AB",
+        "petal": "#E6A1AE"
       }
     },
     {
@@ -28,11 +29,16 @@
         "card": "#FFFFFF",
         "ph": "#E4DDF3",
         "ph2": "#DDE8E6",
-        "qrline": "#B3A8CC"
+        "qrline": "#B3A8CC",
+        "petal": "#B9A6DD"
       }
     }
   ],
-  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
   "maxImages": { "sessions": 8, "gallery": 21 },
-  "fonts": ["Dancing Script", "Nunito"]
+  "fonts": ["Dancing Script", "Nunito"],
+  "order": 30,
+  "cover": { "variant": "envelope" },
+  "ambient": "petals",
+  "layout": "single"
 }

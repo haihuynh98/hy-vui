@@ -18,7 +18,23 @@ export interface RenderOptions {
   baseUrl?: string;
   /** Bỏ qua màn "Mở thiệp" (wizard xem trước từng bước). Nhạc khi đó chỉ phát khi bấm nút nhạc. */
   skipCover?: boolean;
+  /**
+   * Ghi đè cấu hình manifest khi render – CHỈ để xem thử/kiểm thử (script sample, wizard muốn
+   * cho xem kiểu mở khác). API build không dùng.
+   */
+  overrides?: { cover?: CoverVariant; ambient?: AmbientEffect };
 }
+
+/** Kiểu màn mở thiệp. Xem `THEMING.md` để biết cấu trúc DOM và biến CSS của từng kiểu. */
+export type CoverVariant = 'classic' | 'envelope' | 'doors' | 'fold' | 'film' | 'seal';
+export const COVER_VARIANTS: readonly CoverVariant[] = ['classic', 'envelope', 'doors', 'fold', 'film', 'seal'];
+
+/** Hiệu ứng rơi nhẹ phía sau nội dung (canvas, ≤ 18 hạt). */
+export type AmbientEffect = 'petals' | 'leaves' | 'hy' | 'stars' | 'snow' | 'none';
+export const AMBIENT_EFFECTS: readonly AmbientEffect[] = ['petals', 'leaves', 'hy', 'stars', 'snow', 'none'];
+
+/** `single`: một cột; `split`: desktop chia đôi (ảnh cố định trái / nội dung phải), mobile xếp chồng. */
+export type ThemeLayout = 'single' | 'split';
 
 /** Một bảng màu của mẫu. `colors` là các biến CSS (không kèm `--`). */
 export interface ThemePalette {
@@ -31,6 +47,7 @@ export type SectionId =
   | 'cover'
   | 'hero'
   | 'countdown'
+  | 'calendar'
   | 'invitation'
   | 'schedule'
   | 'sessions'
@@ -50,8 +67,16 @@ export interface ThemeManifest {
   sections: SectionId[];
   /** Số ảnh tối đa mẫu hiển thị: tổng ảnh mọi session và số ảnh gallery (hero luôn 1). */
   maxImages: { sessions: number; gallery: number };
-  /** Google Fonts dùng trong mẫu (để wizard hiển thị). */
+  /** Google Fonts dùng trong mẫu (tên family đúng như trên Google Fonts; mọi font phải có subset vietnamese). */
   fonts: string[];
+  /** Thứ tự hiển thị trong thư viện mẫu (nhỏ trước). Mẫu đầu tiên là mặc định của wizard. */
+  order: number;
+  /** Màn mở thiệp. */
+  cover: { variant: CoverVariant };
+  /** Hiệu ứng rơi nhẹ. Màu lấy từ biến CSS `--fx-color` (mặc định `--accent`). */
+  ambient: AmbientEffect;
+  /** Bố cục trang, mặc định `single`. */
+  layout?: ThemeLayout;
 }
 
 /** Dữ liệu đã chuẩn bị sẵn cho component (đã sắp xếp, cắt theo giới hạn mẫu). */
@@ -63,6 +88,15 @@ export interface RenderContext {
   bride: PersonInfo;
   /** Ngày cưới theo giờ VN, null nếu chuỗi ngày không hợp lệ (chỉ xảy ra ở preview). */
   date: VnDateParts | null;
+  /** Ngày âm của ngày cưới: `couple.lunarDate` nhập tay, không có thì tự tính. Rỗng nếu không có ngày. */
+  lunar: string;
+  /** Ngày âm của một mốc (epoch ms): trùng ngày cưới và có nhập tay → dùng bản nhập tay, không thì tự tính. */
+  lunarOf(ms: number | null): string;
+  /** Kiểu mở thiệp và hiệu ứng thực tế (manifest + overrides). */
+  coverVariant: CoverVariant;
+  ambient: AmbientEffect;
+  /** Tên khách mời riêng đang bật (features.guestNames === true và có danh sách). */
+  guestNames: boolean;
   /** Mốc đếm ngược (epoch ms) hoặc null. */
   countdownTarget: number | null;
   events: WeddingEvent[];

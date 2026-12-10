@@ -45,6 +45,21 @@ describe('wizardReducer', () => {
     expect(wizardReducer(s2, { type: 'setTemplate', template: 'hoa-pastel' })).toBe(s2);
   });
 
+  it('chọn ngày cưới → tự gợi ý ngày âm; đổi ngày thì cập nhật gợi ý; đã tự sửa thì giữ', () => {
+    let s = run([{ type: 'setCouple', field: 'weddingDate', value: '2027-01-16' }]);
+    expect(s.data.couple.lunarDate).toBe('09 tháng Chạp năm Bính Ngọ');
+    s = wizardReducer(s, { type: 'setCouple', field: 'weddingDate', value: '2026-02-17' });
+    expect(s.data.couple.lunarDate).toBe('01 tháng Giêng năm Bính Ngọ');
+    s = wizardReducer(s, { type: 'setCouple', field: 'lunarDate', value: 'Mùng 1 Tết' });
+    s = wizardReducer(s, { type: 'setCouple', field: 'weddingDate', value: '2027-01-16' });
+    expect(s.data.couple.lunarDate).toBe('Mùng 1 Tết');
+    s = wizardReducer(s, { type: 'setCouple', field: 'lunarDate', value: '' });
+    s = wizardReducer(s, { type: 'setCouple', field: 'weddingDate', value: '2025-07-25' });
+    expect(s.data.couple.lunarDate).toBe('01 tháng Sáu nhuận năm Ất Tỵ');
+    s = wizardReducer(s, { type: 'setCouple', field: 'weddingDate', value: '' });
+    expect('lunarDate' in s.data.couple).toBe(false);
+  });
+
   it('ngày âm rỗng thì bỏ trường', () => {
     const s = run([
       { type: 'setCouple', field: 'lunarDate', value: '09 tháng Chạp' },

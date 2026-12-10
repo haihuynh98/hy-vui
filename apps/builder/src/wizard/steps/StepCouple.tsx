@@ -1,4 +1,4 @@
-import { INVITATION_LIMITS, isIsoDate } from '@wedding/shared';
+import { INVITATION_LIMITS, isIsoDate, lunarTextFromIsoDate } from '@wedding/shared';
 import { TextField } from '../../components/ui';
 import { useWizard } from '../context';
 import type { EditableData, PersonField, Who } from '../state';
@@ -59,6 +59,8 @@ function PersonCard({ who, title, errors }: { who: Who; title: string; errors: R
 export function StepCouple({ showErrors }: { showErrors: boolean }) {
   const { state, dispatch } = useWizard();
   const errors = showErrors ? coupleErrors(state.data) : {};
+  const suggestion = lunarTextFromIsoDate(state.data.couple.weddingDate);
+  const lunar = state.data.couple.lunarDate ?? '';
   return (
     <div className="stack">
       <PersonCard who="groom" title="Chú rể" errors={errors} />
@@ -77,11 +79,16 @@ export function StepCouple({ showErrors }: { showErrors: boolean }) {
             max="2035-12-31"
           />
           <TextField
-            label="Ngày âm lịch (tuỳ chọn)"
-            value={state.data.couple.lunarDate ?? ''}
+            label="Ngày âm lịch"
+            value={lunar}
             onChange={(v) => dispatch({ type: 'setCouple', field: 'lunarDate', value: v })}
             maxLength={L.lunarDate}
-            placeholder="09 tháng Chạp năm Bính Ngọ"
+            placeholder={suggestion || '09 tháng Chạp năm Bính Ngọ'}
+            hint={
+              suggestion && lunar !== suggestion
+                ? `Lịch tính được: ${suggestion}. Để trống sẽ dùng ngày này.`
+                : 'Tự tính từ ngày dương lịch – bạn sửa được nếu cần.'
+            }
           />
         </div>
       </fieldset>

@@ -133,6 +133,24 @@ export interface MusicInfo {
   source: 'library' | 'upload';
 }
 
+/** Một khách mời có tên riêng: link `?g=<code>` hiện "Thân gửi <name>" ở màn mở thiệp. */
+export interface GuestEntry {
+  /** Mã ngắn trên link, `[a-z0-9]{3,12}`, duy nhất trong thiệp. */
+  code: string;
+  /** Tên hiển thị (văn bản thuần), ví dụ "Anh Tuấn và gia đình". */
+  name: string;
+}
+
+/**
+ * Cờ bật tính năng theo thiệp.
+ *
+ * `guestNames` – tên khách mời riêng. **Đang ẩn**: sẽ bán như tuỳ chọn trả phí. Cho tới khi có gói
+ * đó, API luôn ép `guestNames: false` và bỏ `guests` khi publish/build (xem `apps/api/src/drafts.ts`).
+ */
+export interface InvitationFeatures {
+  guestNames?: boolean;
+}
+
 export interface InvitationData {
   /** Id mẫu, ví dụ `toi-gian` (xem `listTemplates()` của `@wedding/templates`). */
   template: string;
@@ -155,6 +173,10 @@ export interface InvitationData {
   ga4MeasurementId?: string;
   /** AdSense client `ca-pub-…` (chỉ gói free; giai đoạn 3 mới chèn quảng cáo). */
   adsenseClientId?: string;
+  /** Cờ tính năng (mặc định tắt hết). */
+  features?: InvitationFeatures;
+  /** Danh sách khách mời có tên riêng (chỉ dùng khi `features.guestNames === true`). Tối đa 300. */
+  guests?: GuestEntry[];
 }
 
 // ---------------------------------------------------------------------------
@@ -183,7 +205,12 @@ export const INVITATION_LIMITS = {
   url: 2048,
   key: 300,
   id: 40,
+  guests: 300,
+  guestName: 80,
 } as const;
+
+/** Mã khách mời trên link `?g=`. */
+export const GUEST_CODE_RE = /^[a-z0-9]{3,12}$/;
 
 // ---------------------------------------------------------------------------
 // Kiểm tra URL / ngày giờ (dùng chung với renderer)
@@ -577,6 +604,33 @@ export function validateInvitationData(input: unknown): ValidationResult<Invitat
     if (typeof input.adsenseClientId !== 'string' || !ADSENSE_RE.test(input.adsenseClientId)) {
       c.err('adsenseClientId', 'dạng ca-pub-<số>');
     } else data.adsenseClientId = input.adsenseClientId;
+  }
+
+  // features / guests (tên khách mời riêng – tính năng ẩn)
+  const featObj = c.obj(input, 'features', root, false);
+  if (featObj) {
+    const features: InvitationFeatures = {};
+    if (featObj.guestNames !== undefined && featObj.guestNames !== null) {
+      if (typeof featObj.guestNames !== 'boolean') c.err('features.guestNames', 'phải là true/false');
+      else features.guestNames = featObj.guestNames;
+    }
+    data.features = features;
+  }
+  const rawGuests = c.arr(input, 'guests', root);
+  if (rawGuests.length > L.guests) c.err('guests', `tối đa ${L.guests} khách`);
+  if (input.guests !== undefined && input.guests !== null) {
+    const guests: GuestEntry[] = [];
+    const codes = new Set<string>();
+    rawGuests.slice(0, L.guests).forEach((v, i) => {
+      const p = `guests[${i}]`;
+      if (!isObj(v)) return c.err(p, 'phải là object { code, name }');
+      const code = typeof v.code === 'string' ? v.code.trim() : '';
+      if (!GUEST_CODE_RE.test(code)) c.err(`${p}.code`, 'gồm 3–12 ký tự a-z, 0-9');
+      else if (codes.has(code)) c.err(`${p}.code`, 'bị trùng');
+      codes.add(code);
+      guests.push({ code, name: c.reqStr(v, 'name', p, L.guestName) });
+    });
+    data.guests = guests;
   }
 
   return c.errors.length ? { ok: false, errors: c.errors } : { ok: true, data };

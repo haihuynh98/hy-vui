@@ -38,6 +38,13 @@ export function stripSystemFields(data: Record<string, unknown>): Record<string,
   return out;
 }
 
+/**
+ * Tên khách mời riêng (`features.guestNames` + `guests`) là tuỳ chọn TRẢ PHÍ, chưa mở bán.
+ * Cho tới khi có gói đó: mọi lần publish/build đều ép `guestNames: false` và bỏ `guests`,
+ * bất kể client gửi gì. Khi mở bán: chỉ bật khi đơn hàng đã thanh toán có tuỳ chọn này.
+ */
+export const GUEST_NAMES_SELLABLE = false;
+
 /** Ghép dữ liệu người dùng với trường hệ thống (ghi đè mọi giá trị client gửi). */
 export function buildSystemData(
   env: Env,
@@ -53,6 +60,10 @@ export function buildSystemData(
     plan,
     expiresAt: new Date(expiresAtMs).toISOString(),
   };
+  if (!GUEST_NAMES_SELLABLE) {
+    out.features = { guestNames: false };
+    delete out.guests;
+  }
   if (env.GA4_MEASUREMENT_ID) out.ga4MeasurementId = env.GA4_MEASUREMENT_ID;
   return out;
 }

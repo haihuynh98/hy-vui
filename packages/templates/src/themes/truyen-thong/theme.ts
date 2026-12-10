@@ -1,8 +1,9 @@
+import { monthCalendar } from '../../components/calendar';
 import { cover as coverBlock } from '../../components/cover';
 import { families } from '../../components/families';
 import { giftCards, hasGift } from '../../components/gift';
 import { header } from '../../components/header';
-import { countdown, heroImage, names } from '../../components/hero';
+import { countdown, heroImage, lunarLine, names } from '../../components/hero';
 import { galleryGrid, sessionCards } from '../../components/photos';
 import { schedule } from '../../components/schedule-section';
 import { adSlot, section } from '../../components/section';
@@ -17,6 +18,7 @@ const SERIF = "'Playfair Display',Georgia,serif";
 const HY = raw('<div class="sh-hy" aria-hidden="true">囍</div>');
 
 const css = String.raw`
+:root{--fx-color:var(--gold);--cal-accent:var(--gold);--cal-on-accent:var(--btnink);--cal-muted:var(--soft);--tool-bg:var(--bg);--tool-ink:var(--gold);--tool-line:var(--gold)}
 body{font-family:'Be Vietnam Pro',system-ui,sans-serif}
 .sh-header{border-bottom:1px solid var(--line)}
 .sh-brand{font-family:${SERIF};font-size:18px;color:var(--gold)}
@@ -85,7 +87,13 @@ img.sh-hero-media{object-fit:cover;height:auto;width:100%}
 .sh-thanks-text{margin:0 auto;max-width:560px;font-size:16px;line-height:1.9}
 .sh-footer{padding-top:clamp(64px,10vw,112px)}
 .sh-share{color:var(--gold)}
-.sh-cover{background:var(--bg);color:var(--ink)}
+.sh-sec--calendar .sh-h2{margin-bottom:24px}
+.sh-cal{padding:24px 16px;border:1px solid var(--gold)}
+.sh-cal-head{font-family:${SERIF};font-size:20px;letter-spacing:.06em;text-transform:none;color:var(--gold)}
+.sh-sec--calendar .sh-lunar{color:var(--soft)}
+.sh-gift-box{border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:0}
+.sh-cover{background:var(--bg);color:var(--ink);--cv-door:var(--bg);--cv-line:var(--gold);--cv-accent:var(--gold)}
+.sh-cv-door{background-image:radial-gradient(circle at 50% 50%,rgba(226,193,125,.14),rgba(226,193,125,0) 60%)}
 .sh-cover::before,.sh-cover::after{content:"";position:absolute;pointer-events:none;border:1px solid var(--gold)}
 .sh-cover::before{inset:14px}
 .sh-cover::after{inset:20px;opacity:.5}
@@ -106,13 +114,15 @@ export const truyenThong: Theme = {
     const n = names(ctx);
     const plan = ctx.data.plan;
     const d = ctx.date;
-    const lunar = ctx.data.couple.lunarDate;
+    const lunar = ctx.lunar;
+    const cal = monthCalendar(ctx);
     const media = html`${sessionCards(ctx)}${galleryGrid(ctx, '')}`;
     return html`<div class="sh-wrap">${header(ctx, html`Vu Quy · Tân Hôn`)}
 <section class="sh-hero"><div class="sh-hero-text">${HY}<p class="sh-kicker">Lễ thành hôn</p><h1 class="sh-names">${n.groom}<br><span class="sh-amp">&amp;</span> ${n.bride}</h1>${
       d ? html`<div class="sh-datebox"><span>${d.weekday}</span><span class="sh-dm">${fmtDayMonth(d)}</span><span>${d.year}</span></div>` : ''
     }${lunar ? html`<p class="sh-lunar">Tức ngày ${lunar}</p>` : ''}</div>${heroImage(ctx)}</section>
 ${countdown(ctx)}
+${cal.value ? section('calendar', 'Ngày lành tháng tốt', html`${cal}${lunarLine(ctx, 'Tức ngày')}`) : ''}
 ${section('invitation', 'Trân trọng kính mời', families(ctx), {
   lead: 'Tới dự bữa cơm thân mật mừng lễ thành hôn của hai con chúng tôi. Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình.',
 })}

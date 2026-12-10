@@ -1,7 +1,14 @@
-import type { ImageRef, InvitationData, PersonInfo } from '@wedding/shared';
+import { formatLunarDate, solarToLunar, type ImageRef, type InvitationData, type PersonInfo } from '@wedding/shared';
 import { hasTime, parseVnDate, vnParts } from './lib/datetime';
 import { normalizeBaseUrl, sanitizeMediaUrl } from './lib/url';
-import type { RenderContext, RenderOptions, ThemeManifest } from './types';
+import { AMBIENT_EFFECTS, COVER_VARIANTS, type RenderContext, type RenderOptions, type ThemeManifest } from './types';
+
+/** Ngày âm (văn bản) của một thời điểm, theo ngày giờ VN. */
+function autoLunar(ms: number): string {
+  const p = vnParts(ms);
+  const l = solarToLunar(p.day, p.month, p.year);
+  return l ? formatLunarDate(l) : '';
+}
 
 /** Chuẩn bị dữ liệu cho component. Chịu được dữ liệu thiếu (bản nháp ở wizard). */
 export function buildContext(data: InvitationData, manifest: ThemeManifest, opts: RenderOptions): RenderContext {
@@ -44,6 +51,23 @@ export function buildContext(data: InvitationData, manifest: ThemeManifest, opts
   });
   const gallery = (data.media?.gallery ?? []).slice(0, manifest.maxImages.gallery);
 
+  const manualLunar = typeof couple.lunarDate === 'string' ? couple.lunarDate.trim() : '';
+  const sameDayAsWedding = (ms: number) =>
+    !!date && (() => {
+      const p = vnParts(ms);
+      return p.year === date.year && p.month === date.month && p.day === date.day;
+    })();
+  const lunarOf = (ms: number | null): string => {
+    if (ms === null) return '';
+    if (manualLunar && sameDayAsWedding(ms)) return manualLunar;
+    return autoLunar(ms);
+  };
+
+  const ov = opts.overrides ?? {};
+  const coverVariant = ov.cover && COVER_VARIANTS.includes(ov.cover) ? ov.cover : manifest.cover?.variant ?? 'classic';
+  const ambient = ov.ambient && AMBIENT_EFFECTS.includes(ov.ambient) ? ov.ambient : manifest.ambient ?? 'none';
+  const guestNames = data.features?.guestNames === true && Array.isArray(data.guests) && data.guests.length > 0;
+
   return {
     data,
     opts: { preview, skipCover: !!opts.skipCover, baseUrl: normalizeBaseUrl(opts.baseUrl) },
@@ -51,6 +75,11 @@ export function buildContext(data: InvitationData, manifest: ThemeManifest, opts
     groom,
     bride,
     date,
+    lunar: manualLunar || (dateMs === null ? '' : autoLunar(dateMs)),
+    lunarOf,
+    coverVariant: COVER_VARIANTS.includes(coverVariant) ? coverVariant : 'classic',
+    ambient: AMBIENT_EFFECTS.includes(ambient) ? ambient : 'none',
+    guestNames,
     countdownTarget,
     events,
     sessions,

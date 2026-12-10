@@ -40,7 +40,11 @@
       }
     }
   ],
-  "sections": ["cover", "hero", "countdown", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
   "maxImages": { "sessions": 8, "gallery": 18 },
-  "fonts": ["Cormorant Garamond", "Be Vietnam Pro"]
+  "fonts": ["Cormorant Garamond", "Be Vietnam Pro"],
+  "order": 10,
+  "cover": { "variant": "fold" },
+  "ambient": "none",
+  "layout": "single"
 }

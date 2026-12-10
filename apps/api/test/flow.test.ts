@@ -208,6 +208,24 @@ describe('luồng đầy đủ: nháp → dữ liệu → ảnh → OTP → publ
     expect(await buildInvitation(testEnv, code)).toEqual({ ok: true, skipped: true, reason: 'status_active' });
   });
 
+  it('tên khách mời riêng (tính năng trả phí chưa mở): client bật cờ + gửi danh sách → build vẫn tắt, không nhúng tên', async () => {
+    const ip = '203.0.113.15';
+    const { code, editToken: token } = await createDraft(ip);
+    const data = {
+      ...userData(code),
+      features: { guestNames: true },
+      guests: [{ code: 'tuan01', name: 'Anh Tuấn Bí Mật' }],
+    };
+    await call(`/drafts/${code}`, { method: 'PUT', token, ip, body: { data } });
+    await verifyEmail(code, token, 'khach@example.com', ip);
+    const pub = await call(`/drafts/${code}/publish`, { method: 'POST', token, ip, env: noQueueEnv, body: { plan: 'free', consent: true } });
+    expect(pub.status).toBe(200);
+    const html = await (await testEnv.BUCKET.get(siteKey(code)))!.text();
+    expect(html).not.toContain('Anh Tuấn Bí Mật');
+    expect(html).not.toContain('id="sh-guest"');
+    expect(html).not.toContain('"guests"');
+  });
+
   it('dữ liệu chưa đủ → publish 422 invalid_data kèm danh sách lỗi', async () => {
     const ip = '203.0.113.12';
     const { code, editToken: token } = await createDraft(ip);

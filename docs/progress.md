@@ -13,6 +13,12 @@
 | Thiệp | `songhy-site` | https://`<mã>`.hitechviet.vn |
 
 - Engine template `@wedding/templates`: 3 mẫu Tối giản, Truyền thống, Hoa pastel.
+- **10/12 – mở rộng engine (phần D)** cho 8 mẫu mới: 6 kiểu màn mở (`classic/envelope/doors/fold/film/seal`),
+  lịch tháng + âm lịch tự tính (`solarToLunar` trong shared, wizard tự gợi ý ngày âm), hiệu ứng rơi theo mẫu,
+  hiện dần khi cuộn, nút Chữ lớn, hộp mừng cưới "Nhấn để mở", khung bố cục split, `composeBody` + registry
+  một dòng/mẫu. Hướng dẫn dựng mẫu: `packages/templates/THEMING.md`.
+  **Tên khách mời riêng (`features.guestNames` + `guests`) đã xây nhưng ẨN** – API ép tắt khi build
+  (`GUEST_NAMES_SELLABLE = false`), wizard chưa có UI; dự kiến bán như tuỳ chọn trả phí (xem plan mục 5).
 - Tài nguyên Cloudflare (account `88765c39…`): D1 `songhy-db`, R2 `songhy-assets`, Queue `songhy-build` + DLQ, Turnstile widget `songhy-builder` (sitekey `0x4AAAAAAGn0hSCShHkOtook`).
 - Test: shared 64, templates 54, api 33, builder 43, site-worker 52 – pass. Typecheck sạch.
 - Chưa push lên remote nào (repo chỉ có ở máy).

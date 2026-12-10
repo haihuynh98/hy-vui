@@ -207,3 +207,53 @@ describe('countImages', () => {
     expect(countImages(media)).toBe(4);
   });
 });
+
+describe('validateInvitationData – features / guests (tên khách mời, tính năng ẩn)', () => {
+  it('mặc định không có features/guests', () => {
+    const r = validateInvitationData(minimal());
+    expect(r.ok && r.data.features).toBeUndefined();
+    expect(r.ok && r.data.guests).toBeUndefined();
+  });
+
+  it('nhận danh sách hợp lệ, trim tên', () => {
+    const r = validateInvitationData({
+      ...minimal(),
+      features: { guestNames: true, la: 1 },
+      guests: [
+        { code: 'tuan01', name: '  Anh Tuấn và gia đình ' },
+        { code: 'abc', name: '<b>Chị Hà</b>' },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.features).toEqual({ guestNames: true });
+    expect(r.data.guests).toEqual([
+      { code: 'tuan01', name: 'Anh Tuấn và gia đình' },
+      { code: 'abc', name: '<b>Chị Hà</b>' },
+    ]);
+  });
+
+  it('báo lỗi mã sai, trùng, tên rỗng/dài, quá 300 khách, cờ không phải boolean', () => {
+    expect(errorsOf({ ...minimal(), features: { guestNames: 'yes' } })).toContain('features.guestNames: phải là true/false');
+    const errs = errorsOf({
+      ...minimal(),
+      guests: [
+        { code: 'AB', name: 'x' },
+        { code: 'ok1', name: '' },
+        { code: 'ok1', name: 'y' },
+        { code: 'ok2', name: 'x'.repeat(81) },
+        'abc',
+      ],
+    });
+    expect(errs).toEqual([
+      'guests[0].code: gồm 3–12 ký tự a-z, 0-9',
+      'guests[1].name: bắt buộc',
+      'guests[2].code: bị trùng',
+      'guests[3].name: tối đa 80 ký tự',
+      'guests[4]: phải là object { code, name }',
+    ]);
+    const many = Array.from({ length: 301 }, (_, i) => ({ code: `g${i}x`, name: `Khách ${i}` }));
+    expect(errorsOf({ ...minimal(), guests: many })).toContain('guests: tối đa 300 khách');
+    expect(errorsOf({ ...minimal(), guests: 'abc' })).toContain('$.guests: phải là mảng');
+  });
+});

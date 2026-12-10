@@ -23,6 +23,10 @@ export interface ScheduleOptions {
   /** Hiện nút "Thêm vào lịch" dạng viền (mặc định) – theme đặt class nút. */
   mapBtnClass?: string;
   calBtnClass?: string;
+  /** Hiện dòng ngày âm dưới ngày dương (mặc định true). */
+  lunar?: boolean;
+  /** Chữ trước ngày âm, mặc định "Tức ngày". */
+  lunarPrefix?: string;
 }
 
 /** Danh sách thẻ sự kiện; rỗng nếu không có sự kiện. */
@@ -33,7 +37,9 @@ export function scheduleCards(ctx: RenderContext, o: ScheduleOptions = {}): Safe
     const p = ms === null ? null : vnParts(ms);
     return html`<article class="sh-ev"><p class="sh-ev-lbl">${eventTitle(ev)}</p><p class="sh-ev-time">${
       p ? fmtTime(p) : '--:--'
-    }</p>${p ? html`<p class="sh-ev-date">${p.weekday}, ${fmtDate(p)}</p>` : ''}<p class="sh-ev-place">${ev.venueName}<br>${ev.address}</p><div class="sh-ev-actions"><a class="sh-btn ${
+    }</p>${p ? html`<p class="sh-ev-date">${p.weekday}, ${fmtDate(p)}</p>` : ''}${
+      ms !== null && o.lunar !== false && ctx.lunarOf(ms) ? html`<p class="sh-ev-lunar">${o.lunarPrefix ?? 'Tức ngày'} ${ctx.lunarOf(ms)}</p>` : ''
+    }<p class="sh-ev-place">${ev.venueName}<br>${ev.address}</p><div class="sh-ev-actions"><a class="sh-btn ${
       o.mapBtnClass ?? 'sh-btn--solid'
     }" href="${directionsUrl(ev)}" target="_blank" rel="noopener noreferrer" data-sh-map="${ev.id}">Chỉ đường</a>${
       ms === null ? '' : html`<button type="button" class="sh-btn ${o.calBtnClass ?? 'sh-btn--outline'}" data-sh-ics="${ev.id}">Thêm vào lịch</button>`

@@ -1,9 +1,10 @@
 import { validateInvitationData, type InvitationData } from '@wedding/shared';
 import { describe, expect, it } from 'vitest';
-import { RUNTIME_JS } from '../src/client/runtime';
+import { RUNTIME_JS, RUNTIME_MIN } from '../src/client/runtime';
 import { listTemplates, minimalData, render, sampleData, UnknownTemplateError } from '../src/index';
 
-const IDS = ['toi-gian', 'truyen-thong', 'hoa-pastel'];
+/** Mọi mẫu đã đăng ký – mẫu mới tự được kiểm tra. */
+const IDS = listTemplates().map((t) => t.id);
 
 /** Phần thân trang (bỏ CSS trong <head> và JS runtime) để kiểm tra markup. */
 function markup(htmlDoc: string): string {
@@ -11,9 +12,10 @@ function markup(htmlDoc: string): string {
 }
 
 describe('listTemplates', () => {
-  it('có đủ 3 mẫu với manifest hợp lệ', () => {
+  it('có 3 mẫu gốc (toi-gian mặc định đứng đầu) với manifest hợp lệ', () => {
     const list = listTemplates();
-    expect(list.map((t) => t.id)).toEqual(IDS);
+    expect(IDS).toEqual(expect.arrayContaining(['toi-gian', 'truyen-thong', 'hoa-pastel']));
+    expect(IDS[0]).toBe('toi-gian');
     for (const t of list) {
       expect(t.name).toBeTruthy();
       expect(t.palettes.length).toBeGreaterThan(0);
@@ -96,9 +98,11 @@ describe.each(IDS)('render mẫu %s', (id) => {
     expect(m).toContain('Thứ Bảy · 16.01.2027');
     expect(m).toContain('id="sh-cover"');
     expect(m).toContain('sh-hero-media sh-ph'); // khối màu thay ảnh hero
-    for (const absent of ['id="sh-schedule"', 'data-lb=', 'class="sh-gift"', 'id="sh-thanks"', 'id="sh-audio"', 'data-sh-music', 'sh-lunar', 'Ông ', 'Bà ']) {
+    for (const absent of ['id="sh-schedule"', 'data-lb=', 'class="sh-gift"', 'id="sh-thanks"', 'id="sh-audio"', 'data-sh-music', 'Ông ', 'Bà ']) {
       expect(m, absent).not.toContain(absent);
     }
+    // Không nhập ngày âm → tự tính từ ngày cưới.
+    expect(m).toContain('09 tháng Chạp năm Bính Ngọ');
   });
 
   it('gói paid không có chỗ quảng cáo', () => {
@@ -162,6 +166,9 @@ describe('JS phía client', () => {
   it('đúng cú pháp (parse được)', () => {
     // eslint-disable-next-line no-new-func
     expect(() => new Function(RUNTIME_JS)).not.toThrow();
+    // eslint-disable-next-line no-new-func
+    expect(() => new Function(RUNTIME_MIN)).not.toThrow();
+    expect(RUNTIME_MIN.length).toBeLessThan(RUNTIME_JS.length);
   });
 
   it('phát đủ 9 sự kiện tracking với tên đúng', () => {

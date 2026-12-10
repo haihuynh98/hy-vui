@@ -1,12 +1,6 @@
+import { composeBody } from '../../components/compose';
 import { cover as coverBlock } from '../../components/cover';
-import { families } from '../../components/families';
-import { giftCards, hasGift } from '../../components/gift';
 import { header } from '../../components/header';
-import { countdown, dateLine, heroImage, lunarLine, names } from '../../components/hero';
-import { galleryGrid, sessionCards } from '../../components/photos';
-import { schedule } from '../../components/schedule-section';
-import { adSlot, section } from '../../components/section';
-import { thanks } from '../../components/thanks';
 import { html } from '../../lib/html';
 import type { Theme, ThemeManifest } from '../../types';
 import manifestJson from './manifest.json';
@@ -73,7 +67,12 @@ img.sh-hero-media{object-fit:cover;height:auto}
 .sh-sign{margin:40px 0 0;font-family:${SERIF};font-size:22px}
 .sh-footer{padding-top:clamp(64px,10vw,120px)}
 .sh-share{color:var(--ink);border-color:var(--line)}
+.sh-sec--calendar .sh-h2{margin-bottom:24px}
+.sh-cal-d.is-wed::before{border-radius:0;transform:rotate(45deg) scale(.82)}
+.sh-gift-box{border-color:var(--line);border-radius:0;background:var(--bg)}
 .sh-cover{background:var(--bg);color:var(--ink)}
+.sh-cv-fold-front{border:1px solid var(--cardline)}
+.sh-cv-mono{font-family:${SERIF};font-weight:500;color:var(--ink)}
 .sh-cover::before{content:"";position:absolute;inset:16px;border:1px solid var(--line);pointer-events:none}
 .sh-cover-kicker{margin:0 0 28px;font-size:13px;letter-spacing:.25em;text-transform:uppercase;color:var(--muted)}
 .sh-cover-names{margin:0;font-family:${SERIF};font-weight:500;font-size:clamp(48px,13vw,104px);line-height:1.05}
@@ -87,28 +86,7 @@ export const toiGian: Theme = {
     'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap',
   css,
   cover: (ctx) => coverBlock(ctx, { kicker: 'Thiệp mời cưới', stacked: true }),
-  body(ctx) {
-    const n = names(ctx);
-    const plan = ctx.data.plan;
-    return html`<div class="sh-wrap">${header(ctx, html`Thiệp mời cưới`)}
-<section class="sh-hero"><p class="sh-kicker">Trân trọng báo tin lễ thành hôn</p><h1 class="sh-names">${n.groom}<br><span class="sh-amp">&amp;</span><br>${n.bride}</h1>${
-      ctx.date ? html`<p class="sh-date">${dateLine(ctx)}</p>` : ''
-    }${lunarLine(ctx)}</section>
-${heroImage(ctx)}
-${countdown(ctx)}
-${section('invitation', 'Lời mời', families(ctx), {
-  lead: 'Sự hiện diện của bạn là niềm vinh hạnh cho gia đình chúng tôi. Trân trọng kính mời bạn đến chung vui trong ngày trọng đại.',
-})}
-${schedule(ctx, 'Lịch trình ngày cưới')}
-${adSlot(plan, 'after-schedule')}
-${ctx.sessions.length ? section('sessions', 'Những khoảnh khắc', sessionCards(ctx)) : ''}
-${(() => {
-  const g = galleryGrid(ctx);
-  return g.value ? section('gallery', 'Album ảnh', g) : '';
-})()}
-${adSlot(plan, 'after-gallery')}
-${hasGift(ctx) ? section('gift', 'Hộp mừng cưới', giftCards(ctx, { groomLabel: 'Mừng cưới chú rể', brideLabel: 'Mừng cưới cô dâu' }), { lead: 'Gửi lời chúc và quà mừng qua mã QR bên dưới' }) : ''}
-${thanks(ctx, { title: 'Cảm ơn', signature: true })}
-</div>`;
-  },
+  // Mẫu tham chiếu cho composeBody(): thân trang = header + các khối mặc định theo manifest.sections.
+  body: (ctx) => html`<div class="sh-wrap">${header(ctx, html`Thiệp mời cưới`)}
+${composeBody(ctx)}</div>`,
 };

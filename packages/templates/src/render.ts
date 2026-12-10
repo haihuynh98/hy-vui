@@ -1,7 +1,9 @@
 import type { InvitationData } from '@wedding/shared';
 import { BASE_CSS } from './client/base-css';
-import { RUNTIME_JS } from './client/runtime';
+import { COVER_CSS, SPLIT_CSS } from './client/feature-css';
+import { RUNTIME_MIN } from './client/runtime';
 import { footer, toast } from './components/footer';
+import { pageTools } from './components/tools';
 import { audio } from './components/header';
 import { dateLine, names } from './components/hero';
 import { lightbox } from './components/photos';
@@ -33,6 +35,31 @@ function paletteCss(p: ThemePalette | undefined): string {
   return `:root{${decl}}`;
 }
 
+/**
+ * "Chữ lớn": bọc các `font-size` cỡ chữ đọc (px < 30, hoặc clamp() có mức trần < 30px) thành
+ * `calc(… * var(--fs,1))`. Tiêu đề cỡ lớn giữ nguyên để không vỡ bố cục 390px. Theme cứ viết px bình thường.
+ */
+export function scaleFontSizes(css: string): string {
+  return css
+    .replace(/font-size:(\d*\.?\d+)px/g, (m, n: string) => (Number(n) < 30 ? `font-size:calc(${n}px*var(--fs,1))` : m))
+    .replace(/font-size:(clamp\([^;{}()]*\))/g, (m, c: string) => {
+      const max = /,\s*(\d*\.?\d+)px\s*\)$/.exec(c);
+      return max && Number(max[1]) < 30 ? `font-size:calc(${c}*var(--fs,1))` : m;
+    });
+}
+
+/** Danh sách khách mời cho JS: `{ mã: tên }` – chỉ khi tính năng được bật. */
+function guestMap(ctx: RenderContext): Record<string, string> | undefined {
+  if (!ctx.guestNames || ctx.opts.skipCover) return undefined;
+  const map: Record<string, string> = {};
+  for (const g of ctx.data.guests ?? []) {
+    if (g && typeof g.code === 'string' && /^[a-z0-9]{3,12}$/.test(g.code) && typeof g.name === 'string' && g.name.trim()) {
+      map[g.code] = g.name.trim().slice(0, 80);
+    }
+  }
+  return Object.keys(map).length ? map : undefined;
+}
+
 /** Dữ liệu cho JS phía client (nhúng dạng JSON an toàn). */
 function clientData(ctx: RenderContext) {
   const n = names(ctx);
@@ -42,6 +69,8 @@ function clientData(ctx: RenderContext) {
     preview: ctx.opts.preview,
     target: ctx.countdownTarget,
     couple: `${n.groom} & ${n.bride}`,
+    ambient: ctx.ambient,
+    guests: guestMap(ctx),
     events: ctx.events.flatMap((e) => {
       const start = parseVnDate(e.startsAt);
       if (start === null) return [];
@@ -80,8 +109,8 @@ ${ogImage ? html`<meta property="og:image" content="${ogImage}">${hero?.width &&
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${fontsHref}">
-<style>${raw(BASE_CSS)}${raw(css)}${raw(paletteCss(palette))}</style>
-<noscript><style>.sh-cover{display:none!important}html.sh-locked,html.sh-locked body{overflow:auto;height:auto}</style></noscript>
+<style>${raw(css)}${raw(paletteCss(palette))}</style>
+<noscript><style>.sh-cover,.sh-tools,.sh-gift-box{display:none!important}html.sh-locked,html.sh-locked body{overflow:auto;height:auto}.sh-gift-body[hidden]{display:block!important}</style></noscript>
 ${ga ? html`<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${raw(jsonForScript(ga))},{invitation_id:${raw(jsonForScript(ctx.data.invitationCode))}});</script>` : ''}
 <!-- ADSENSE_HEAD: giai đoạn 3 chèn script AdSense tại đây (chỉ gói free, không che màn mở thiệp/hộp mừng cưới) -->`;
@@ -106,21 +135,25 @@ export function render(data: InvitationData, opts: RenderOptions = {}): string {
   const palette = theme.manifest.palettes.find((p) => p.id === data.palette) ?? theme.manifest.palettes[0];
   const coverHtml = theme.cover(ctx);
   const locked = coverHtml.value ? ' class="sh-locked"' : '';
+  const split = theme.manifest.layout === 'split';
+  const css = scaleFontSizes(
+    BASE_CSS + (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') + (split ? SPLIT_CSS : '') + theme.css,
+  );
 
   const doc = html`<!doctype html>
 <html lang="vi"${raw(locked)}>
 <head>
-${head(ctx, theme.fontsHref, theme.css, palette)}
+${head(ctx, theme.fontsHref, css, palette)}
 </head>
 <body>
 ${coverHtml}
-<div class="sh-page" data-template="${theme.manifest.id}">
+<div class="sh-page${split ? ' sh-layout-split' : ''}" data-template="${theme.manifest.id}">
 ${theme.body(ctx)}
 <div class="sh-wrap">${footer(ctx)}</div>
 </div>
-${lightbox()}${toast()}${audio(ctx)}
+${pageTools(ctx)}${lightbox()}${toast()}${audio(ctx)}
 <script type="application/json" id="sh-data">${raw(jsonForScript(clientData(ctx)))}</script>
-<script>${raw(RUNTIME_JS)}</script>
+<script>${raw(RUNTIME_MIN)}</script>
 </body>
 </html>
 `;
