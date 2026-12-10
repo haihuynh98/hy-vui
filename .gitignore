@@ -9,3 +9,6 @@ _to_delete/
 coverage/
 dist-sample/
 .claude/worktrees/
+
+# Ảnh chụp của bên thứ ba, chỉ tham khảo nội bộ
+docs/research/screens/
