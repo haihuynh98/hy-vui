@@ -16,11 +16,11 @@ export { hoaPastel } from './hoa-pastel/theme';
 
 // export { editorial } from './editorial/theme';
 
-// export { ruouVang } from './ruou-vang/theme';
+export { ruouVang } from './ruou-vang/theme';
 
-// export { baoHy } from './bao-hy/theme';
+export { baoHy } from './bao-hy/theme';
 
-// export { cuonPhim } from './cuon-phim/theme';
+export { cuonPhim } from './cuon-phim/theme';
 
 // export { demSao } from './dem-sao/theme';
 

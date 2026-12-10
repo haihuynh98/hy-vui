@@ -1,0 +1,42 @@
+{
+  "id": "bao-hy",
+  "name": "Báo hỷ",
+  "description": "Một tờ báo nhỏ do gia đình tự phát hành: măng-sét in hoa, cột tin, tờ lịch xé ngày cưới và mục rao vặt.",
+  "palettes": [
+    {
+      "id": "muc-do",
+      "name": "Giấy báo – mực đỏ",
+      "colors": {
+        "bg": "#F1E9D6",
+        "ink": "#1F1B16",
+        "muted": "#5E5446",
+        "ph": "#E6DBC2",
+        "ph2": "#DCCFB2",
+        "accent": "#B3261E",
+        "card": "#F7F1E2",
+        "desk": "#3A2E25"
+      }
+    },
+    {
+      "id": "muc-xanh",
+      "name": "Giấy báo – mực xanh",
+      "colors": {
+        "bg": "#EEEADF",
+        "ink": "#1A2430",
+        "muted": "#4F5866",
+        "ph": "#DFD9C8",
+        "ph2": "#D3CCB8",
+        "accent": "#1F4E79",
+        "card": "#F5F2EA",
+        "desk": "#26303B"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 16 },
+  "fonts": ["Oswald", "Noto Serif", "Xanh Mono"],
+  "order": 70,
+  "cover": { "variant": "fold" },
+  "ambient": "none",
+  "layout": "single"
+}

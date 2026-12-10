@@ -1,0 +1,46 @@
+{
+  "id": "cuon-phim",
+  "name": "Cuộn phim",
+  "description": "Thiệp như một bộ phim ngắn: mở bằng đếm ngược 3-2-1, ảnh trong khung phim nhựa, lịch chiếu, vé mời và cuộn phim ảnh vuốt ngang.",
+  "palettes": [
+    {
+      "id": "phim-am",
+      "name": "Phim ấm",
+      "colors": {
+        "bg": "#F3EBDD",
+        "ink": "#2B2620",
+        "muted": "#6F6352",
+        "ph": "#E4D9C4",
+        "ph2": "#D8CBB2",
+        "accent": "#C2803A",
+        "card": "#FBF6EC",
+        "film": "#1C1A17",
+        "filmink": "#F3EBDD",
+        "rec": "#D2452F"
+      }
+    },
+    {
+      "id": "phim-den-trang",
+      "name": "Phim đen trắng",
+      "colors": {
+        "bg": "#ECECEA",
+        "ink": "#1A1A1A",
+        "muted": "#5E5E5E",
+        "ph": "#DADAD6",
+        "ph2": "#CACAC5",
+        "accent": "#A33A2C",
+        "card": "#F8F8F6",
+        "film": "#121212",
+        "filmink": "#EDEDE9",
+        "rec": "#C8372A"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 20 },
+  "fonts": ["Bricolage Grotesque", "Space Mono", "Ephesis"],
+  "order": 80,
+  "cover": { "variant": "film" },
+  "ambient": "none",
+  "layout": "single"
+}

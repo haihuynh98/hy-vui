@@ -1,0 +1,50 @@
+{
+  "id": "ruou-vang",
+  "name": "Rượu vang",
+  "description": "Đỏ rượu và kem dưới ánh nến: khối màu đảo xen kẽ, hoa hồng vẽ nét, lịch trình như thực đơn tiệc tối.",
+  "palettes": [
+    {
+      "id": "vang-do",
+      "name": "Vang đỏ",
+      "colors": {
+        "bg": "#F6EFE8",
+        "ink": "#2E1A1C",
+        "muted": "#7A5A58",
+        "ph": "#EADBD1",
+        "ph2": "#DFC8C0",
+        "accent": "#5E1A22",
+        "card": "#FCF8F3",
+        "gold": "#C8A46A",
+        "glow": "#E2C590",
+        "flower": "#8C2A35",
+        "line": "#E3D3C8",
+        "cream": "#F6EFE8"
+      }
+    },
+    {
+      "id": "vang-hong",
+      "name": "Vang hồng (rosé)",
+      "colors": {
+        "bg": "#FBF3F0",
+        "ink": "#3A2428",
+        "muted": "#86676B",
+        "ph": "#F2E0DB",
+        "ph2": "#EACFCF",
+        "accent": "#8E3F4B",
+        "card": "#FFFBF9",
+        "gold": "#D2A679",
+        "glow": "#F8DFC6",
+        "flower": "#C77A84",
+        "line": "#EEDBD6",
+        "cream": "#FFF7F3"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["Playfair Display", "Lora"],
+  "order": 60,
+  "cover": { "variant": "doors" },
+  "ambient": "petals",
+  "layout": "single"
+}
