@@ -1,0 +1,44 @@
+{
+  "id": "chia-doi",
+  "name": "Hai khung",
+  "description": "Bố cục chia đôi: ảnh cưới đứng yên bên trái và đổi theo từng mục, nội dung thanh thoát cuộn bên phải.",
+  "palettes": [
+    {
+      "id": "trang-la",
+      "name": "Trắng – lá",
+      "colors": {
+        "bg": "#FFFFFF",
+        "ink": "#1E231F",
+        "muted": "#5F685F",
+        "ph": "#F3F5F1",
+        "ph2": "#E7ECE4",
+        "card": "#F6F8F4",
+        "line": "#DDE3DA",
+        "accent": "#4F6F57",
+        "on": "#FFFFFF"
+      }
+    },
+    {
+      "id": "den-hong",
+      "name": "Đen – hồng kem",
+      "colors": {
+        "bg": "#121212",
+        "ink": "#F1E9E2",
+        "muted": "#A79E97",
+        "ph": "#1D1D1D",
+        "ph2": "#262423",
+        "card": "#1A1919",
+        "line": "#34302E",
+        "accent": "#D9B8A8",
+        "on": "#121212"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["EB Garamond", "Plus Jakarta Sans"],
+  "order": 110,
+  "cover": { "variant": "doors" },
+  "ambient": "none",
+  "layout": "split"
+}
