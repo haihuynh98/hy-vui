@@ -1,0 +1,52 @@
+{
+  "id": "tem-sap",
+  "name": "Tem sáp",
+  "description": "Nền xanh rêu, thiệp ngà nổi trên nền tối, mở bằng cách bấm vỡ dấu sáp đỏ đô.",
+  "palettes": [
+    {
+      "id": "reu-do",
+      "name": "Rêu – đỏ đô",
+      "colors": {
+        "bg": "#1E2A24",
+        "ink": "#F2ECE0",
+        "muted": "#B9B1A3",
+        "ph": "#2B3A32",
+        "ph2": "#34453B",
+        "line": "#4A5A50",
+        "card": "#F2ECE0",
+        "paper2": "#E6DCC9",
+        "paper-ink": "#2A2420",
+        "paper-muted": "#6A5B4C",
+        "gold": "#C9A96A",
+        "accent": "#7A1F2B",
+        "sealink": "#E9C9A0"
+      }
+    },
+    {
+      "id": "dem-dong",
+      "name": "Xanh đêm – đồng",
+      "colors": {
+        "bg": "#1C2433",
+        "ink": "#F3EEE4",
+        "muted": "#AEB4C0",
+        "ph": "#263247",
+        "ph2": "#2E3B52",
+        "line": "#3E4B62",
+        "card": "#F3EEE4",
+        "paper2": "#E5DED0",
+        "paper-ink": "#24262B",
+        "paper-muted": "#5E6878",
+        "gold": "#B8895A",
+        "accent": "#2F4A7A",
+        "sealink": "#E8D3B4"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 18 },
+  "fonts": ["Cormorant Garamond", "Be Vietnam Pro"],
+  "order": 40,
+  "cover": { "variant": "seal" },
+  "ambient": "snow",
+  "layout": "single"
+}

@@ -12,9 +12,9 @@ export { truyenThong } from './truyen-thong/theme';
 
 export { hoaPastel } from './hoa-pastel/theme';
 
-// export { temSap } from './tem-sap/theme';
+export { temSap } from './tem-sap/theme';
 
-// export { editorial } from './editorial/theme';
+export { editorial } from './editorial/theme';
 
 // export { ruouVang } from './ruou-vang/theme';
 

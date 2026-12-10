@@ -1,0 +1,48 @@
+{
+  "id": "editorial",
+  "name": "Tạp chí",
+  "description": "Ảnh tràn viền, chữ in hoa cực lớn, các mục đánh số như một số tạp chí đặc biệt về hai người.",
+  "palettes": [
+    {
+      "id": "den-trang",
+      "name": "Đen trắng",
+      "colors": {
+        "bg": "#FFFFFF",
+        "ink": "#111111",
+        "muted": "#5C5C5C",
+        "ph": "#E7E4E0",
+        "ph2": "#D9D6D2",
+        "line": "#D4D4D4",
+        "card": "#FFFFFF",
+        "soft": "#F2F2F2",
+        "hero": "#2E2C2A",
+        "accent": "#111111",
+        "on-accent": "#FFFFFF"
+      }
+    },
+    {
+      "id": "giay-bao-am",
+      "name": "Giấy báo ấm",
+      "colors": {
+        "bg": "#F4F0E8",
+        "ink": "#1A1714",
+        "muted": "#6B6358",
+        "ph": "#E9E3D7",
+        "ph2": "#DCD4C4",
+        "line": "#D6CDBD",
+        "card": "#FBF8F2",
+        "soft": "#E9E3D7",
+        "hero": "#2B2620",
+        "accent": "#B0412E",
+        "on-accent": "#FFFFFF"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "invitation", "calendar", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 21 },
+  "fonts": ["Archivo", "Newsreader"],
+  "order": 50,
+  "cover": { "variant": "classic" },
+  "ambient": "none",
+  "layout": "single"
+}
