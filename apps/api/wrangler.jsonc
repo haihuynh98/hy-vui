@@ -24,7 +24,7 @@
     "ROOT_DOMAIN": "hyvui.com",
     "BUILDER_ORIGIN": "https://hyvui.com",
     // `log`: in OTP ra log Worker (wrangler tail). `resend`: gửi email qua Resend (cần secret RESEND_API_KEY).
-    "OTP_DELIVERY": "log",
+    "OTP_DELIVERY": "resend",
     "MAIL_FROM": "Hỷ Vui <no-reply@hyvui.com>",
     // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain hyvui.com (+ songhy.hitechviet.vn cũ).
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook"
