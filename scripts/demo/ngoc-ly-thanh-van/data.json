@@ -32,7 +32,8 @@
         "title": "Lễ thành hôn",
         "startsAt": "2026-12-20T10:00:00+07:00",
         "venueName": "Tư gia nhà trai",
-        "address": "Xã Bắc Bình, Tỉnh Lâm Đồng"
+        "address": "Xã Bắc Bình, Tỉnh Lâm Đồng",
+        "hideActions": true
       },
       {
         "id": "tiec-cuoi",

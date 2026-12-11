@@ -76,6 +76,10 @@ function EventCard({ ev, index, count }: { ev: WeddingEvent; index: number; coun
         placeholder="https://maps.app.goo.gl/…"
         hint="Mở Google Maps → Chia sẻ → Sao chép đường liên kết. Để trống thì nút chỉ đường dùng địa chỉ."
       />
+      <label className="check">
+        <input type="checkbox" checked={!!ev.hideActions} onChange={(e) => patch({ hideActions: e.target.checked || undefined })} />
+        <span>Ẩn nút “Chỉ đường” và “Thêm vào lịch” cho lễ này (ví dụ lễ tại tư gia chỉ người nhà dự)</span>
+      </label>
     </fieldset>
   );
 }

@@ -91,6 +91,8 @@ export interface WeddingEvent {
   mapsUrl?: string;
   lat?: number;
   lng?: number;
+  /** Ẩn nút "Chỉ đường" và "Thêm vào lịch" (ví dụ lễ tại tư gia chỉ người nhà dự). */
+  hideActions?: boolean;
 }
 
 /** Một "session" ảnh phụ: lễ ăn hỏi, pre-wedding… */
@@ -453,6 +455,10 @@ function event(c: Checker, v: unknown, path: string): WeddingEvent | undefined {
   else if (lat !== undefined && lng !== undefined) {
     ev.lat = lat;
     ev.lng = lng;
+  }
+  if (v.hideActions !== undefined && v.hideActions !== null) {
+    if (typeof v.hideActions !== 'boolean') c.err(`${path}.hideActions`, 'phải là true/false');
+    else if (v.hideActions) ev.hideActions = true;
   }
   return ev;
 }
