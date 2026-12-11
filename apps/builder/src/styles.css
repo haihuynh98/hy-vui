@@ -257,7 +257,7 @@ ul.plain {
   max-width: 1120px;
   margin: 0 auto;
   height: var(--header-h);
-  padding: 0 16px;
+  padding: 0 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -301,11 +301,13 @@ ul.plain {
 .site-footer {
   border-top: 1px solid var(--line);
   margin-top: 64px;
-  padding: 32px 16px 48px;
+  padding: 32px 0 48px;
 }
+/* Cùng khung với header và .section: 1120px, lề trong 18px. */
 .site-footer-inner {
   max-width: 1120px;
   margin: 0 auto;
+  padding: 0 18px;
   display: grid;
   gap: 18px;
 }
@@ -619,8 +621,11 @@ ul.plain {
 .feature-icon {
   font-size: 22px;
 }
+/* Thẳng hàng với nội dung .section (1120px − 2×18px), luôn căn giữa. */
 .cta-band {
-  margin: 40px 18px 0;
+  box-sizing: border-box;
+  width: calc(100% - 36px);
+  margin: 40px auto 0;
   max-width: 1084px;
   padding: 44px 22px;
   border-radius: 24px;
