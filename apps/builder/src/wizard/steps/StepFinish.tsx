@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { validateInvitationData } from '@wedding/shared';
-import { ApiError, type StatusResponse } from '../../lib/api';
+import { OG_HEIGHT, OG_WIDTH } from '@wedding/templates';
+import { ApiError, mediaNameFromUrl, withRetry, type DraftAuth, type StatusResponse } from '../../lib/api';
+import { ogFileName, renderOgJpeg } from '../../lib/og';
 import { Link } from '../../lib/router';
 import { isEmail } from '../../lib/text';
 import { useTurnstile } from '../../lib/turnstile';
 import { Alert, Field } from '../../components/ui';
 import { useWizard } from '../context';
-import { humanizeValidationError, STEPS, toDraftPayload, type StepIndex } from '../state';
+import { humanizeValidationError, STEPS, toDraftPayload, toPreviewData, type StepIndex } from '../state';
 import { useUploads } from '../uploads';
 
 /** Kiểm tra trước ở client bằng chính validator của server (trường hệ thống điền tạm). */
@@ -46,7 +48,7 @@ export function StepFinish({
   initialVerified: boolean;
   onPublished(st: StatusResponse): void;
 }) {
-  const { state, dispatch, api, ensureDraft, flushSave, auth } = useWizard();
+  const { state, dispatch, api, ensureDraft, flushSave, applyAndSave, auth } = useWizard();
   const getTurnstile = useTurnstile();
   const uploads = useUploads();
   const uploading = uploads.some((x) => x.status === 'queued' || x.status === 'compressing' || x.status === 'uploading');
@@ -109,12 +111,38 @@ export function StepFinish({
     }
   };
 
+  /**
+   * Vẽ ảnh chia sẻ 1200×630 theo mẫu + bảng màu hiện tại, upload `og-<hash>.jpg`, gắn vào
+   * `data.media.og` và lưu bản nháp. Lỗi ở đây KHÔNG chặn publish (thiệp dùng ảnh cưới chính).
+   */
+  const attachOgImage = async (a: DraftAuth) => {
+    const d = state.data;
+    const blob = await renderOgJpeg(toPreviewData(d, { code: a.code }));
+    const name = await ogFileName(blob);
+    const old = d.media.og?.url;
+    if (old && mediaNameFromUrl(old) === name) return;
+    const res = await withRetry(() => api.uploadMedia(a, name, blob, 'image/jpeg', () => {}));
+    const groom = d.couple.groom.shortName.trim() || d.couple.groom.fullName.trim();
+    const bride = d.couple.bride.shortName.trim() || d.couple.bride.fullName.trim();
+    await applyAndSave({
+      type: 'setOg',
+      image: { key: res.key, url: res.url, width: OG_WIDTH, height: OG_HEIGHT, alt: `Thiệp cưới ${groom} & ${bride}` },
+    });
+    const oldName = old ? mediaNameFromUrl(old) : null;
+    if (oldName && oldName !== name) api.deleteMedia(a, oldName).catch(() => {});
+  };
+
   const publish = async () => {
     setBusy('publish');
     setErr([]);
     try {
       const a = await ensureDraft();
       await flushSave();
+      try {
+        await attachOgImage(a);
+      } catch (e) {
+        console.warn('Không tạo được ảnh chia sẻ, dùng ảnh cưới chính:', e);
+      }
       const token = await getTurnstile();
       const st = await api.publish(a, 'free', token);
       onPublished(st);

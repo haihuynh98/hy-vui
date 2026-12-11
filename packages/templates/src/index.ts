@@ -15,7 +15,21 @@ export { escapeHtml } from './lib/html';
 export { sanitizeMediaUrl, sanitizeLinkUrl } from './lib/url';
 export { validateManifest, REQUIRED_PALETTE_VARS } from './lib/manifest';
 export { directionsUrl } from './components/schedule';
-export { COVER_VARIANTS, AMBIENT_EFFECTS } from './types';
+export { COVER_VARIANTS, AMBIENT_EFFECTS, OG_FRAMES, OG_MOTIFS, DEFAULT_PLATFORM_URL } from './types';
+export {
+  ogCardModel,
+  ogFontRequests,
+  googleFontCssUrl,
+  cssFont,
+  resolveOgColor,
+  OG_WIDTH,
+  OG_HEIGHT,
+  type OgCardModel,
+  type OgColors,
+  type OgFontRequest,
+} from './og/model';
+export { drawOgCard, type OgCanvas } from './og/draw';
+export { fitTitle, fitSize, ellipsize, type MeasureFn, type TitleFit } from './og/fit';
 export type {
   RenderOptions,
   ThemeManifest,
@@ -24,4 +38,8 @@ export type {
   CoverVariant,
   AmbientEffect,
   ThemeLayout,
+  OgSpec,
+  OgFont,
+  OgFrame,
+  OgMotif,
 } from './types';

@@ -42,5 +42,6 @@
   "order": 90,
   "cover": { "variant": "fold" },
   "ambient": "stars",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "ink": "ink", "muted": "muted", "accent": "accent", "line": "line", "frame": "single", "motif": "stars", "kicker": "Dưới cùng một bầu trời sao", "display": { "family": "Cormorant Infant", "weight": 600, "italic": true }, "body": { "family": "Manrope", "weight": 500 } }
 }

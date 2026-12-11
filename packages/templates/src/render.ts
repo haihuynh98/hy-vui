@@ -13,6 +13,7 @@ import { parseVnDate } from './lib/datetime';
 import { html, jsonForScript, raw, type SafeHtml } from './lib/html';
 import { absoluteUrl } from './lib/url';
 import { getTheme } from './themes';
+import { OG_HEIGHT, OG_WIDTH } from './og/size';
 import type { RenderContext, RenderOptions, ThemePalette } from './types';
 
 export class UnknownTemplateError extends Error {
@@ -86,8 +87,12 @@ function head(ctx: RenderContext, fontsHref: string, css: string, palette: Theme
   const when = dateLine(ctx);
   const description = `Trân trọng kính mời bạn tới dự lễ cưới của ${n.groom} & ${n.bride}${when ? ` – ${when}` : ''}.`;
   const base = ctx.opts.baseUrl;
-  const ogImage = absoluteUrl(ctx.mediaUrl(ctx.data.media?.hero?.url), base);
-  const hero = ctx.data.media?.hero;
+  // Ảnh chia sẻ: thẻ OG 1200×630 sinh riêng (media.og) nếu có, không thì ảnh cưới chính.
+  const og = ctx.data.media?.og;
+  const ogCard = absoluteUrl(ctx.mediaUrl(og?.url), base);
+  const ogImage = ogCard ?? absoluteUrl(ctx.mediaUrl(ctx.data.media?.hero?.url), base);
+  const ogSize = ogCard ? { width: OG_WIDTH, height: OG_HEIGHT } : ctx.data.media?.hero;
+  const platform = ctx.opts.platformUrl;
   const ga = !ctx.opts.preview && ctx.data.ga4MeasurementId && GA4_RE.test(ctx.data.ga4MeasurementId) ? ctx.data.ga4MeasurementId : null;
   const themeColor = palette?.colors.bg && COLOR_RE.test(palette.colors.bg) ? palette.colors.bg : null;
 
@@ -102,10 +107,16 @@ ${themeColor ? html`<meta name="theme-color" content="${themeColor}">` : ''}
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 ${base ? html`<meta property="og:url" content="${base}/">` : ''}
-${ogImage ? html`<meta property="og:image" content="${ogImage}">${hero?.width && hero.height ? html`
-<meta property="og:image:width" content="${hero.width}">
-<meta property="og:image:height" content="${hero.height}">` : ''}
-<meta name="twitter:card" content="summary_large_image">` : html`<meta name="twitter:card" content="summary">`}
+${ogImage ? html`<meta property="og:image" content="${ogImage}">${ogCard ? html`
+<meta property="og:image:type" content="image/jpeg">` : ''}${ogSize?.width && ogSize.height ? html`
+<meta property="og:image:width" content="${ogSize.width}">
+<meta property="og:image:height" content="${ogSize.height}">` : ''}
+<meta property="og:image:alt" content="${title}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${ogImage}">` : html`<meta name="twitter:card" content="summary">`}
+<link rel="icon" type="image/svg+xml" href="${platform}/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="${platform}/favicon-32.png">
+<link rel="apple-touch-icon" href="${platform}/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${fontsHref}">

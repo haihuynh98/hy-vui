@@ -14,6 +14,8 @@ export interface WizardCtx {
   templates: ThemeManifest[];
   /** Lưu ngay (bỏ qua debounce), dùng trước khi publish. */
   flushSave(): Promise<void>;
+  /** Áp dụng action rồi lưu ngay (không chờ render) – dùng khi publish cần dữ liệu mới trên server. */
+  applyAndSave(action: WizardAction): Promise<void>;
 }
 
 export const WizardContext = createContext<WizardCtx | null>(null);

@@ -40,5 +40,6 @@
   "order": 110,
   "cover": { "variant": "doors" },
   "ambient": "none",
-  "layout": "split"
+  "layout": "split",
+  "og": { "bg": "bg", "ink": "ink", "muted": "muted", "accent": "accent", "line": "line", "decor": "on", "frame": "none", "motif": "split", "kicker": "Chúng mình kết hôn", "display": { "family": "EB Garamond", "weight": 500 }, "body": { "family": "Plus Jakarta Sans", "weight": 500 } }
 }

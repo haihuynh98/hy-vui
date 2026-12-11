@@ -42,5 +42,6 @@
   "order": 100,
   "cover": { "variant": "doors" },
   "ambient": "leaves",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "panel": "card", "ink": "ink", "muted": "muted", "accent": "accent", "line": "line", "decor": "line", "frame": "single", "motif": "leaves", "kicker": "Mời bạn ghé vườn nhà", "display": { "family": "Fraunces", "weight": 600 }, "body": { "family": "Literata", "weight": 400 } }
 }

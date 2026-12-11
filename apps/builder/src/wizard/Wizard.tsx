@@ -10,7 +10,7 @@ import { Logo } from '../components/SiteHeader';
 import { Alert, CopyButton } from '../components/ui';
 import { WizardContext, type WizardCtx } from './context';
 import { Preview } from './Preview';
-import { LAST_STEP, STEPS, toDraftPayload, wizardReducer, type StepIndex, type WizardState } from './state';
+import { LAST_STEP, STEPS, toDraftPayload, wizardReducer, type StepIndex, type WizardAction, type WizardState } from './state';
 import { StepTemplate } from './steps/StepTemplate';
 import { StepCouple, coupleErrors } from './steps/StepCouple';
 import { StepEvents } from './steps/StepEvents';
@@ -171,7 +171,17 @@ export function Wizard({ initial, initialAuth, initialDraft, resumable, onPublis
     return () => document.documentElement.classList.remove('no-scroll');
   }, [previewOpen]);
 
-  const ctx: WizardCtx = { state, dispatch, api, auth, ensureDraft, manifest, templates, flushSave };
+  const applyAndSave = useCallback(
+    async (action: WizardAction) => {
+      // Cập nhật stateRef ngay để doSave() gửi đúng dữ liệu mới; reducer thuần nên dispatch cho kết quả y hệt.
+      stateRef.current = wizardReducer(stateRef.current, action);
+      dispatch(action);
+      await flushSave();
+    },
+    [flushSave],
+  );
+
+  const ctx: WizardCtx = { state, dispatch, api, auth, ensureDraft, manifest, templates, flushSave, applyAndSave };
   const link = auth ? editLink(window.location.origin, auth) : '';
 
   let body;

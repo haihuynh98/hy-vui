@@ -1,4 +1,4 @@
-import { AMBIENT_EFFECTS, COVER_VARIANTS, type SectionId, type ThemeManifest } from '../types';
+import { AMBIENT_EFFECTS, COVER_VARIANTS, OG_FRAMES, OG_MOTIFS, type SectionId, type ThemeManifest } from '../types';
 
 const SECTION_IDS: readonly SectionId[] = [
   'cover',
@@ -61,6 +61,29 @@ export function validateManifest(m: ThemeManifest): string[] {
       for (const r of REQUIRED_PALETTE_VARS) if (!(r in (p.colors ?? {}))) errs.push(`palettes.${p.id}: thiếu biến "${r}"`);
       if (Object.keys(p.colors ?? {}).sort().join(',') !== keys0) errs.push(`palettes.${p.id}: bộ biến khác palette đầu`);
     }
+  }
+  if (m.og !== undefined) errs.push(...validateOgSpec(m));
+  return errs;
+}
+
+/** Kiểm tra `manifest.og`: màu là biến palette có thật hoặc #RRGGBB, khung/hoạ tiết hợp lệ, font đủ trường. */
+function validateOgSpec(m: ThemeManifest): string[] {
+  const errs: string[] = [];
+  const og = m.og!;
+  const vars = new Set(Object.keys(m.palettes?.[0]?.colors ?? {}));
+  const color = (k: string, v: unknown, required: boolean) => {
+    if (v === undefined && !required) return;
+    if (typeof v !== 'string' || !(vars.has(v) || /^#[0-9a-fA-F]{6}$/.test(v))) errs.push(`og.${k}: tên biến palette hoặc #RRGGBB`);
+  };
+  for (const k of ['bg', 'ink', 'muted', 'accent', 'line'] as const) color(k, og[k], true);
+  for (const k of ['panel', 'title', 'decor'] as const) color(k, og[k], false);
+  if (!OG_FRAMES.includes(og.frame)) errs.push(`og.frame: một trong ${OG_FRAMES.join(', ')}`);
+  if (!OG_MOTIFS.includes(og.motif)) errs.push(`og.motif: một trong ${OG_MOTIFS.join(', ')}`);
+  if (typeof og.kicker !== 'string' || !og.kicker.trim() || og.kicker.length > 60) errs.push('og.kicker: 1–60 ký tự');
+  for (const k of ['display', 'body'] as const) {
+    const f = og[k];
+    if (!f || typeof f.family !== 'string' || !/^[A-Za-z0-9 ]{2,40}$/.test(f.family)) errs.push(`og.${k}.family: tên font Google`);
+    if (!f || typeof f.weight !== 'number' || f.weight < 100 || f.weight > 900 || f.weight % 100) errs.push(`og.${k}.weight: 100–900`);
   }
   return errs;
 }

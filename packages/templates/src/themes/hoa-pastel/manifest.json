@@ -40,5 +40,6 @@
   "order": 30,
   "cover": { "variant": "envelope" },
   "ambient": "petals",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "panel": "card", "ink": "ink", "muted": "muted", "accent": "accent", "line": "qrline", "decor": "petal", "frame": "single", "motif": "petals", "kicker": "Thân mời bạn đến dự đám cưới", "display": { "family": "Dancing Script", "weight": 600 }, "body": { "family": "Nunito", "weight": 500 } }
 }

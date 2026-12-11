@@ -46,5 +46,6 @@
   "order": 20,
   "cover": { "variant": "doors" },
   "ambient": "hy",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "ink": "cream", "muted": "soft", "accent": "gold", "line": "gold", "frame": "ornament", "motif": "hy", "kicker": "Trân trọng kính mời", "display": { "family": "Playfair Display", "weight": 600 }, "body": { "family": "Be Vietnam Pro", "weight": 400 } }
 }

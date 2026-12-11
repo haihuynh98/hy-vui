@@ -46,5 +46,6 @@
   "order": 10,
   "cover": { "variant": "fold" },
   "ambient": "none",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "ink": "ink", "muted": "muted", "accent": "soft", "line": "line", "frame": "single", "motif": "none", "kicker": "Thiệp mời cưới", "display": { "family": "Cormorant Garamond", "weight": 500, "italic": true }, "body": { "family": "Be Vietnam Pro", "weight": 400 } }
 }

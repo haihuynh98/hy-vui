@@ -23,7 +23,7 @@ import type { AppEnv, Env } from './env';
 import { constantTimeEqual, generateOtp, hmacSha256Hex, randomCode, randomToken, sha256Hex } from './lib/crypto';
 import { ApiError, errorResponse } from './lib/errors';
 import { getMailer } from './lib/mailer';
-import { MEDIA_MAX, MEDIA_NAME_RE, MEDIA_TYPES, streamToR2 } from './lib/media';
+import { isOgMediaName, MEDIA_MAX, MEDIA_NAME_RE, MEDIA_TYPES, streamToR2 } from './lib/media';
 import { RATE, hitRateLimit, pruneRateLimits } from './lib/rate-limit';
 import { verifyTurnstile } from './lib/turnstile';
 
@@ -273,9 +273,14 @@ app.put('/drafts/:code/media/:name', async (c) => {
   const existing = await c.env.DB.prepare('SELECT name, content_type FROM media WHERE code = ?1')
     .bind(row.code)
     .all<{ name: string; content_type: string }>();
-  const others = existing.results.filter((r) => r.name !== name);
+  // Ảnh chia sẻ `og-*.jpg` (builder tự vẽ lúc publish) có hạn mức riêng, không tính vào hạn mức ảnh.
+  const isOg = isOgMediaName(name);
+  const others = existing.results.filter((r) => r.name !== name && isOgMediaName(r.name) === isOg);
+  if (isOg && others.length >= MEDIA_MAX.og) {
+    throw new ApiError(409, 'media_limit', `Mỗi thiệp tối đa ${MEDIA_MAX.og} ảnh chia sẻ. Hãy xoá ảnh chia sẻ cũ trước.`);
+  }
   const sameKind = others.filter((r) => (r.content_type.startsWith('audio/') ? 'audio' : 'image') === type.kind).length;
-  if (sameKind >= MEDIA_MAX[type.kind]) {
+  if (!isOg && sameKind >= MEDIA_MAX[type.kind]) {
     throw new ApiError(
       409,
       'media_limit',

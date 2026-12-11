@@ -229,3 +229,22 @@ describe('lỗi validate → bước', () => {
     });
   });
 });
+
+describe('ảnh chia sẻ media.og', () => {
+  const og: ImageRef = { key: 'media/abc123/og-0123456789.jpg', url: '/media/abc123/og-0123456789.jpg', width: 1200, height: 630 };
+
+  it('setOg gắn/bỏ og, tăng revision, lưu vào payload', () => {
+    let s = run([{ type: 'setOg', image: og }]);
+    expect(s.data.media.og).toEqual(og);
+    expect(s.revision).toBe(1);
+    expect(toDraftPayload(s.data).media?.og).toEqual(og);
+    s = wizardReducer(s, { type: 'setOg', image: undefined });
+    expect(s.data.media).not.toHaveProperty('og');
+  });
+
+  it('fromServerData giữ og; og không tính vào số ảnh', () => {
+    const d = fromServerData({ template: 'ruou-vang', media: { og, sessions: [], gallery: [] } });
+    expect(d.media.og).toEqual(og);
+    expect(totalImages(d)).toBe(0);
+  });
+});

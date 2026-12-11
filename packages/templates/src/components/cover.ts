@@ -28,10 +28,16 @@ function initial(s: string): string {
   return (Array.from(s.trim())[0] ?? '').toUpperCase();
 }
 
+/** Chữ cái đầu tên gọi của chú rể / cô dâu. */
+export function monogramInitials(ctx: RenderContext): { groom: string; bride: string } {
+  const n = names(ctx);
+  return { groom: initial(n.groom), bride: initial(n.bride) };
+}
+
 /** Chữ lồng "M&L" từ tên gọi. */
 export function monogram(ctx: RenderContext): string {
-  const n = names(ctx);
-  return `${initial(n.groom)}&${initial(n.bride)}`;
+  const i = monogramInitials(ctx);
+  return `${i.groom}&${i.bride}`;
 }
 
 /**

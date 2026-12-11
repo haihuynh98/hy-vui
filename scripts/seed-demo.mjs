@@ -10,6 +10,9 @@
 // theo thứ tự tên file. Ảnh được chép sang thư mục tạm rồi nén WebP (cwebp, cạnh dài ≤ 1600px, q80);
 // file gốc không bị đụng tới.
 //
+// Ảnh chia sẻ og:image (1200×630 JPEG, theo mẫu + bảng màu) được vẽ bằng `drawOgCard` qua @napi-rs/canvas
+// (packages/templates/scripts/og-node.mjs) và upload thành `media/<mã>/og-<hash>.jpg`.
+//
 // Cần: cwebp + sips (macOS), wrangler đã đăng nhập. Account luôn được ghim qua CLOUDFLARE_ACCOUNT_ID.
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
@@ -18,6 +21,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { renderOgImage } from '../packages/templates/scripts/og-node.mjs';
 
 const ACCOUNT_ID = '88765c3943a12796b64544c2b60bf7bf';
 const ROOT_DOMAIN = 'hyvui.com';
@@ -47,7 +51,7 @@ const entry = join(work, 'entry.ts');
 await writeFile(
   entry,
   `export { validateInvitationData, isValidInvitationCode, isReservedSubdomain, countImages } from ${JSON.stringify(join(repo, 'packages/shared/src/index.ts'))};
-export { render, getTemplate } from ${JSON.stringify(join(repo, 'packages/templates/src/index.ts'))};`,
+export { render, ogCardModel, ogFontRequests, googleFontCssUrl, drawOgCard, OG_WIDTH, OG_HEIGHT } from ${JSON.stringify(join(repo, 'packages/templates/src/index.ts'))};`,
 );
 await build({
   entryPoints: [entry],
@@ -141,6 +145,24 @@ const merged = {
   features: { guestNames: false }, // GUEST_NAMES_SELLABLE = false
 };
 delete merged.guests;
+const v0 = lib.validateInvitationData(merged);
+if (!v0.ok) throw new Error('Dữ liệu không hợp lệ:\n  ' + v0.errors.join('\n  '));
+
+// Ảnh chia sẻ (og:image) 1200×630 – cùng hàm vẽ với builder (@napi-rs/canvas + font Google tải về).
+const og = await (async () => {
+  const { buffer } = await renderOgImage(lib, v0.data, { format: 'jpeg', quality: 85 });
+  const name = `og-${createHash('sha256').update(buffer).digest('hex').slice(0, 10)}.jpg`;
+  const path = join(outDir, name);
+  await writeFile(path, buffer);
+  return {
+    name,
+    path,
+    size: buffer.length,
+    ref: { key: `media/${code}/${name}`, url: `/media/${code}/${name}`, width: lib.OG_WIDTH, height: lib.OG_HEIGHT, alt: `Thiệp cưới ${cfg.data.couple.groom.shortName} & ${cfg.data.couple.bride.shortName}` },
+  };
+})();
+userData.media.og = og.ref;
+merged.media = { ...merged.media, og: og.ref };
 const v = lib.validateInvitationData(merged);
 if (!v.ok) throw new Error('Dữ liệu không hợp lệ:\n  ' + v.errors.join('\n  '));
 const html = lib.render(v.data, { baseUrl: `https://${code}.${ROOT_DOMAIN}` });
@@ -152,6 +174,7 @@ console.log(`Mã thiệp: ${code}  →  https://${code}.${ROOT_DOMAIN}`);
 console.log(`Ảnh: ${images.length} (hero + ${gallery.length} gallery), tổng ${(images.reduce((n, i) => n + i.size, 0) / 1024).toFixed(0)} KB`);
 for (const i of images) console.log(`  ${i.name}  ${i.ref.width}x${i.ref.height}  ${(i.size / 1024).toFixed(0)} KB`);
 if (musicFile) console.log(`Nhạc: ${musicFile.name}  ${(musicFile.size / 1024).toFixed(0)} KB`);
+console.log(`Ảnh chia sẻ: ${og.name}  1200x630  ${(og.size / 1024).toFixed(0)} KB  (${og.path})`);
 console.log(`HTML: ${(htmlBytes / 1024).toFixed(1)} KB${htmlBytes > HTML_LIMIT ? '  (VƯỢT 60 KB!)' : ''}`);
 console.log(`Hết hạn: ${new Date(expiresAtMs).toISOString()}`);
 console.log(`Thư mục tạm: ${work}`);
@@ -165,6 +188,8 @@ for (const i of images) {
   wrangler(['r2', 'object', 'put', `${BUCKET}/${i.ref.key}`, '--file', i.path, '--content-type', 'image/webp', '--remote']);
   console.log(`R2 ← ${i.ref.key}`);
 }
+wrangler(['r2', 'object', 'put', `${BUCKET}/${og.ref.key}`, '--file', og.path, '--content-type', 'image/jpeg', '--remote']);
+console.log(`R2 ← ${og.ref.key}`);
 if (musicFile) {
   wrangler(['r2', 'object', 'put', `${BUCKET}/${musicFile.key}`, '--file', musicFile.path, '--content-type', 'audio/mpeg', '--remote']);
   console.log(`R2 ← ${musicFile.key}`);
@@ -185,6 +210,7 @@ const sql = [
   ...images.map(
     (i) => `INSERT INTO media (code, name, size, content_type, created_at) VALUES (${q(code)}, ${q(i.name)}, ${i.size}, 'image/webp', ${now});`,
   ),
+  `INSERT INTO media (code, name, size, content_type, created_at) VALUES (${q(code)}, ${q(og.name)}, ${og.size}, 'image/jpeg', ${now});`,
   ...(musicFile
     ? [`INSERT INTO media (code, name, size, content_type, created_at) VALUES (${q(code)}, ${q(musicFile.name)}, ${musicFile.size}, 'audio/mpeg', ${now});`]
     : []),

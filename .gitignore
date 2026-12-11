@@ -15,3 +15,6 @@ docs/research/screens/
 
 # Ảnh thiệp demo (không commit)
 scripts/demo/*/images/
+
+# Font Google tải về cho ảnh OG (script Node)
+.cache/

@@ -352,6 +352,27 @@ Chạy: `npm test -w @wedding/templates` và `npm run typecheck -w @wedding/temp
 
 ---
 
+## 12b. Ảnh chia sẻ (`manifest.og`)
+
+Mỗi mẫu khai báo `og` trong `manifest.json` để engine vẽ ảnh og:image 1200×630 (JPEG) đúng tông mẫu:
+
+```json
+"og": { "bg": "accent", "panel": "cream", "ink": "ink", "title": "accent", "muted": "muted", "accent": "accent",
+        "line": "gold", "decor": "flower", "frame": "double", "motif": "none", "kicker": "Trân trọng kính mời",
+        "display": { "family": "Playfair Display", "weight": 500, "italic": true }, "body": { "family": "Lora", "weight": 400 } }
+```
+
+- Màu là **tên biến palette** (không `--`) hoặc `#RRGGBB` → mỗi bảng màu cho một ảnh riêng. `bg` nền, `panel` tấm thiệp
+  bên trong (tuỳ chọn), `ink` chữ ngày, `title` tên (mặc định `ink`), `muted` dòng âm lịch, `accent` dòng mời + phân cách,
+  `line` khung, `decor` hoạ tiết riêng.
+- `frame`: `none` `single` `double` `ornament`. `motif`: `none` `hy` (囍) `stars` `seal` (dấu sáp) `petals` `leaves` `film`
+  `rules` `masthead` (Báo Hỷ) `split` (chữ lồng cột trái). Hoạ tiết là hình học đơn giản tự vẽ trong `src/og/draw.ts`.
+- `display`/`body`: font Google (có subset vietnamese), `weight` 100–900, `italic`, `upper` (viết hoa tên).
+- Nội dung: dòng mời (`kicker`), "Tên chú rể & Tên cô dâu" (tự co chữ, xuống 2 dòng, cắt "…" khi quá dài – `src/og/fit.ts`),
+  "Thứ · dd.mm.yyyy" và dòng âm lịch (bỏ nếu chật).
+- `validateManifest` kiểm tra `og`; test bắt buộc mọi mẫu có `og`. Xem ảnh mọi mẫu × bảng màu:
+  `node scripts/render-og.mjs --out /tmp/og` (cần mạng lần đầu để tải font, cache ở `.cache/og-fonts/`).
+
 ## 13. Kiểm tra trực quan
 
 ```bash

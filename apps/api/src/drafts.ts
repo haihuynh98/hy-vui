@@ -76,9 +76,10 @@ export function collectMediaUrls(data: Record<string, unknown>): string[] {
       urls.push((v as { url: string }).url);
     }
   };
-  const media = data.media as { hero?: unknown; sessions?: unknown; gallery?: unknown } | undefined;
+  const media = data.media as { hero?: unknown; og?: unknown; sessions?: unknown; gallery?: unknown } | undefined;
   if (media && typeof media === 'object') {
     push(media.hero);
+    push(media.og);
     if (Array.isArray(media.gallery)) media.gallery.forEach(push);
     if (Array.isArray(media.sessions)) {
       for (const s of media.sessions) {

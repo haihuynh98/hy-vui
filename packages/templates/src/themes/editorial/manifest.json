@@ -44,5 +44,6 @@
   "order": 50,
   "cover": { "variant": "classic" },
   "ambient": "none",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "ink": "ink", "muted": "muted", "accent": "accent", "line": "ink", "frame": "none", "motif": "rules", "kicker": "Số đặc biệt · Báo tin vui", "display": { "family": "Archivo", "weight": 800, "upper": true }, "body": { "family": "Newsreader", "weight": 400, "italic": true } }
 }

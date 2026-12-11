@@ -42,5 +42,6 @@
   "order": 80,
   "cover": { "variant": "film" },
   "ambient": "none",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "film", "ink": "filmink", "muted": "ph2", "accent": "accent", "line": "filmink", "decor": "rec", "frame": "none", "motif": "film", "kicker": "Một bộ phim về tình yêu của", "display": { "family": "Bricolage Grotesque", "weight": 800, "upper": true }, "body": { "family": "Space Mono", "weight": 400 } }
 }

@@ -257,6 +257,29 @@ describe('upload media', () => {
     expect((await upload(code, token, 'img-0.webp', webpBytes(), 'image/webp')).status).toBe(200);
   });
 
+  it('ảnh chia sẻ og-*.jpg: không tính vào 31 ảnh, tối đa 2 file og, ghi đè cùng tên được', async () => {
+    const { code, editToken: token } = await createDraft(ip);
+    const now = Date.now();
+    await testEnv.DB.batch(
+      Array.from({ length: 31 }, (_, i) =>
+        testEnv.DB.prepare(`INSERT INTO media (code, name, size, content_type, created_at) VALUES (?1, ?2, 10, 'image/webp', ?3)`).bind(code, `img-${i}.webp`, now),
+      ),
+    );
+    expect((await upload(code, token, 'og-aaaaaaaaaa.jpg', jpegBytes(), 'image/jpeg')).status).toBe(200);
+    expect((await upload(code, token, 'og-aaaaaaaaaa.jpg', jpegBytes(64), 'image/jpeg')).status).toBe(200);
+    expect((await upload(code, token, 'og-bbbbbbbbbb.jpg', jpegBytes(), 'image/jpeg')).status).toBe(200);
+    const third = await upload(code, token, 'og-cccccccccc.jpg', jpegBytes(), 'image/jpeg');
+    expect(third.status).toBe(409);
+    expect(await errCode(third)).toBe('media_limit');
+    // og không mở thêm chỗ cho ảnh thường
+    expect((await upload(code, token, 'img-31.webp', webpBytes(), 'image/webp')).status).toBe(409);
+    // xoá og cũ → upload og mới được
+    expect((await call(`/drafts/${code}/media/og-aaaaaaaaaa.jpg`, { method: 'DELETE', token, ip })).status).toBe(200);
+    expect((await upload(code, token, 'og-cccccccccc.jpg', jpegBytes(), 'image/jpeg')).status).toBe(200);
+    // og phải là .jpg đúng magic bytes
+    expect((await upload(code, token, 'og-cccccccccc.jpg', webpBytes(), 'image/jpeg')).status).toBe(415);
+  });
+
   it('magic bytes', () => {
     expect(matchesMagic('jpg', jpegBytes())).toBe(true);
     expect(matchesMagic('webp', webpBytes())).toBe(true);

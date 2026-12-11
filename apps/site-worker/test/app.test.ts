@@ -393,3 +393,44 @@ describe('domain dành riêng cho nền tảng (không passthrough)', () => {
     expect(res.status).toBe(405);
   });
 });
+
+describe('favicon Hỷ Vui', () => {
+  const ICONS = [
+    '<link rel="icon" type="image/svg+xml" href="https://hyvui.com/favicon.svg">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="https://hyvui.com/favicon-32.png">',
+    '<link rel="apple-touch-icon" href="https://hyvui.com/apple-touch-icon.png">',
+  ];
+
+  it.each([
+    ['hết hạn', 'het-han.hyvui.com', 410],
+    ['đang tạo', 'dang-tao.hyvui.com', 200],
+    ['404', 'khong-co.hyvui.com', 404],
+  ])('trang hệ thống %s có favicon từ builder', async (_r, host, status) => {
+    const res = await request(host);
+    expect(res.status).toBe(status);
+    const html = await res.text();
+    for (const l of ICONS) expect(html).toContain(l);
+  });
+
+  it.each([
+    ['/favicon.ico', 'https://hyvui.com/favicon.ico'],
+    ['/apple-touch-icon.png', 'https://hyvui.com/apple-touch-icon.png'],
+    ['/apple-touch-icon-precomposed.png', 'https://hyvui.com/apple-touch-icon.png'],
+  ])('%s trên host thiệp → 301 builder', async (path, to) => {
+    for (const host of ['lan-minh.hyvui.com', 'khong-co.hyvui.com']) {
+      const res = await request(host, path);
+      expect(res.status).toBe(301);
+      expect(res.headers.get('Location')).toBe(to);
+      expect(res.headers.get('Cache-Control')).toBe('public, max-age=86400');
+    }
+  });
+
+  it('không có BUILDER_ORIGIN → dùng domain gốc', async () => {
+    const res = await request('lan-minh.example.vn', '/favicon.ico', { ...dedicatedEnv, BUILDER_ORIGIN: undefined });
+    expect(res.headers.get('Location')).toBe('https://example.vn/favicon.ico');
+  });
+
+  it('host lạ không redirect favicon', async () => {
+    expect((await request('evil.com', '/favicon.ico')).status).toBe(404);
+  });
+});

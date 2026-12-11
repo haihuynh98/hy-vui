@@ -46,5 +46,6 @@
   "order": 60,
   "cover": { "variant": "doors" },
   "ambient": "petals",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "accent", "panel": "cream", "ink": "ink", "title": "accent", "muted": "muted", "accent": "accent", "line": "gold", "decor": "flower", "frame": "double", "motif": "none", "kicker": "Trân trọng kính mời", "display": { "family": "Playfair Display", "weight": 500, "italic": true }, "body": { "family": "Lora", "weight": 400 } }
 }

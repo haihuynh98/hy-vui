@@ -108,6 +108,11 @@ export interface InvitationMedia {
   hero?: ImageRef;
   sessions: PhotoSession[];
   gallery: ImageRef[];
+  /**
+   * Ảnh chia sẻ mạng xã hội (og:image) 1200×630 JPEG, do builder/script vẽ từ mẫu + bảng màu
+   * (`@wedding/templates` `src/og/`). Không tính vào giới hạn ảnh. Không có → dùng `hero`.
+   */
+  og?: ImageRef;
 }
 
 /** Tài khoản nhận mừng cưới. QR VietQR được SINH từ dữ liệu này (không nhận ảnh QR upload). */
@@ -531,6 +536,10 @@ export function validateInvitationData(input: unknown): ValidationResult<Invitat
     const hero = c.image(mediaObj.hero, 'media.hero');
     if (hero) media.hero = hero;
     imageCount++;
+  }
+  if (mediaObj.og !== undefined && mediaObj.og !== null) {
+    const og = c.image(mediaObj.og, 'media.og'); // không tính vào tổng ảnh
+    if (og) media.og = og;
   }
   const rawSessions = c.arr(mediaObj, 'sessions', 'media');
   if (rawSessions.length > L.sessions) c.err('media.sessions', `tối đa ${L.sessions} session`);

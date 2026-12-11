@@ -48,5 +48,6 @@
   "order": 40,
   "cover": { "variant": "seal" },
   "ambient": "snow",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "panel": "card", "ink": "paper-ink", "muted": "paper-muted", "accent": "accent", "line": "gold", "decor": "sealink", "frame": "single", "motif": "seal", "kicker": "Trân trọng kính mời", "display": { "family": "Cormorant Garamond", "weight": 600 }, "body": { "family": "Be Vietnam Pro", "weight": 400 } }
 }

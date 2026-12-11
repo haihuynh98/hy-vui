@@ -64,6 +64,8 @@ export type WizardAction =
   | { type: 'removeEvent'; id: string }
   | { type: 'moveEvent'; id: string; dir: -1 | 1 }
   | { type: 'setHero'; image: ImageRef | undefined }
+  /** Ảnh chia sẻ (og:image) – builder tự vẽ lúc bấm "Tạo thiệp". */
+  | { type: 'setOg'; image: ImageRef | undefined }
   | { type: 'addSession' }
   | { type: 'updateSession'; index: number; patch: Partial<Pick<PhotoSession, 'title' | 'description'>> }
   | { type: 'removeSession'; index: number }
@@ -185,6 +187,12 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
       return withData(s, { ...d, events: d.events.filter((e) => e.id !== a.id) });
     case 'moveEvent':
       return withData(s, { ...d, events: move(d.events, d.events.findIndex((e) => e.id === a.id), a.dir) });
+    case 'setOg': {
+      const media = { ...d.media };
+      if (a.image) media.og = a.image;
+      else delete media.og;
+      return withData(s, { ...d, media });
+    }
     case 'setHero': {
       const media = { ...d.media };
       if (a.image) media.hero = a.image;
@@ -322,6 +330,7 @@ export function fromServerData(raw: Partial<InvitationData> | undefined, fallbac
   if (raw.couple?.lunarDate) out.couple.lunarDate = raw.couple.lunarDate;
   if (raw.palette) out.palette = raw.palette;
   if (raw.media?.hero) out.media.hero = raw.media.hero;
+  if (raw.media?.og) out.media.og = raw.media.og;
   if (raw.thanks) out.thanks = raw.thanks;
   if (raw.music) out.music = raw.music;
   return out;

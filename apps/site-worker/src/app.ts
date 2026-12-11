@@ -49,9 +49,21 @@ function htmlPage(c: Ctx, body: string, status: 200 | 404 | 410, cache = 'no-sto
   return c.html(body, status);
 }
 
-function renderNotFound(c: Ctx): Response {
-  return htmlPage(c, notFoundPage(), 404);
+/** Origin builder (chứa favicon Hỷ Vui): BUILDER_ORIGIN, không có thì domain gốc. */
+function platformOrigin(env: Env): string {
+  return (env.BUILDER_ORIGIN ?? '').trim().replace(/\/+$/, '') || `https://${env.ROOT_DOMAIN}`;
 }
+
+function renderNotFound(c: Ctx): Response {
+  return htmlPage(c, notFoundPage(platformOrigin(c.env)), 404);
+}
+
+/** Icon trình duyệt tự xin ở gốc host (`/favicon.ico`, `/apple-touch-icon*.png`) → file của builder. */
+const ICON_PATHS: Readonly<Record<string, string>> = {
+  '/favicon.ico': '/favicon.ico',
+  '/apple-touch-icon.png': '/apple-touch-icon.png',
+  '/apple-touch-icon-precomposed.png': '/apple-touch-icon.png',
+};
 
 /**
  * Lấy Host của request. Ưu tiên header Host (thứ Cloudflare route nhận được),
@@ -87,8 +99,8 @@ async function lookup(env: Env, code: string): Promise<string | null> {
 /** `<mã>.<domain>/` – trang thiệp theo trạng thái trong D1. */
 async function serveInvitation(c: Ctx, code: string): Promise<Response> {
   const status = await lookup(c.env, code);
-  if (status === 'expired') return htmlPage(c, expiredPage(c.env.BUILDER_ORIGIN), 410);
-  if (status === 'building') return htmlPage(c, buildingPage(), 200);
+  if (status === 'expired') return htmlPage(c, expiredPage(c.env.BUILDER_ORIGIN, platformOrigin(c.env)), 410);
+  if (status === 'building') return htmlPage(c, buildingPage(platformOrigin(c.env)), 200);
   if (status !== 'active') return renderNotFound(c);
 
   const obj = await c.env.BUCKET.get(`sites/${code}/index.html`, { onlyIf: c.req.raw.headers });
@@ -215,6 +227,12 @@ app.get('*', async (c) => {
   const match = matchHost(c);
   const path = new URL(c.req.url).pathname;
 
+  const icon = ICON_PATHS[path];
+  if (icon && (match.kind === 'invitation' || match.kind === 'root')) {
+    c.header('Cache-Control', 'public, max-age=86400');
+    return c.redirect(`${platformOrigin(c.env)}${icon}`, 301);
+  }
+
   switch (match.kind) {
     case 'invitation': {
       if (path === '/') return serveInvitation(c, match.code);
@@ -230,7 +248,7 @@ app.get('*', async (c) => {
       if (requestHost(c).toLowerCase().startsWith('www.')) {
         return c.redirect(`https://${c.env.ROOT_DOMAIN}${u.pathname}${u.search}`, 301);
       }
-      if (path === '/') return c.html(homePage(c.env.ROOT_DOMAIN));
+      if (path === '/') return c.html(homePage(c.env.ROOT_DOMAIN, platformOrigin(c.env)));
       return renderNotFound(c);
     }
 

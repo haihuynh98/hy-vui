@@ -45,6 +45,7 @@ a{-webkit-tap-highlight-color:transparent}
 .sh-footer{text-align:center;padding:8px 0 calc(40px + env(safe-area-inset-bottom,0px))}
 .sh-share{min-height:44px;padding:0 22px;border:1px solid currentColor;background:transparent;cursor:pointer;border-radius:999px;font-size:14px;opacity:.85}
 .sh-credit{margin:16px 0 0;font-size:12px;opacity:.6;letter-spacing:.05em}
+.sh-credit a{color:inherit;text-decoration:none}.sh-credit a:hover,.sh-credit a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 /* Màn mở thiệp */
 .sh-cover{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:32px 24px;overflow:auto;text-align:center;transition:opacity .6s ease,transform .6s ease}
 .sh-cover.is-leaving{opacity:0;transform:scale(1.04);pointer-events:none}

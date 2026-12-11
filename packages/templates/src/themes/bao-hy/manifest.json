@@ -38,5 +38,6 @@
   "order": 70,
   "cover": { "variant": "fold" },
   "ambient": "none",
-  "layout": "single"
+  "layout": "single",
+  "og": { "bg": "bg", "ink": "ink", "muted": "muted", "accent": "accent", "line": "ink", "frame": "none", "motif": "masthead", "kicker": "Tin vui", "display": { "family": "Oswald", "weight": 700, "upper": true }, "body": { "family": "Noto Serif", "weight": 400 } }
 }

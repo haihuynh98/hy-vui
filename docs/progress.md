@@ -17,6 +17,22 @@
 - DNS `AAAA * 100::` proxied và Email Routing `hotro@hyvui.com` → Gmail đã bật (11/12). Đã kiểm tra: mọi địa chỉ mới 200, địa chỉ cũ 301/308 đúng, trang tin tức hitechviet.vn nguyên vẹn.
 - Thiệp demo: `ngoclythanhvan` (mẫu Rượu vang, gói paid demo) – `scripts/seed-demo.mjs`.
 
+## 11/12 – link chân thiệp, ảnh chia sẻ theo mẫu (og:image), favicon Hỷ Vui
+
+- Chân thiệp "Thiệp cưới online · Hỷ Vui" là link về `https://hyvui.com` (tab mới, `rel="noopener"`), lấy từ
+  `RenderOptions.platformUrl` (mặc định `DEFAULT_PLATFORM_URL`). Màu kế thừa từng mẫu, gạch chân khi rê chuột.
+- **Ảnh chia sẻ 1200×630 JPEG** thay ảnh hero bị cắt xấu: `manifest.og` của 11 mẫu (màu theo palette, khung, hoạ tiết
+  tự vẽ, font Google) + hàm vẽ chung `drawOgCard` (Canvas 2D, `packages/templates/src/og/`). Builder vẽ trên trình duyệt
+  khi bấm "Tạo thiệp" → upload `og-<hash>.jpg` → `data.media.og` → publish (lỗi thì vẫn publish, dùng hero). Script
+  `seed-demo.mjs` vẽ bằng `@napi-rs/canvas` (devDependency). Renderer: `og:image` = `media.og` (+ type/width/height,
+  `twitter:image`), không có thì hero. API: `og-*.jpg` không tính vào 31 ảnh, tối đa 2 file og/thiệp.
+  Xem mọi mẫu: `node packages/templates/scripts/render-og.mjs --out /tmp/og`.
+- **Favicon Hỷ Vui** trên mọi thiệp + trang hệ thống (404/hết hạn/đang tạo): SVG + PNG 32 px + apple-touch-icon 180 px
+  (file ở builder, sinh bằng `apps/builder/scripts/gen-icons.mjs`); `<mã>.hyvui.com/favicon.ico`, `/apple-touch-icon*.png`
+  → 301 về `hyvui.com`.
+- Thiệp demo `ngoclythanhvan` đã publish lại với ảnh chia sẻ mới. Facebook/Zalo cache preview cũ: chạy lại
+  Facebook Sharing Debugger ("Scrape Again"); Zalo tự làm mới sau một thời gian.
+
 ## Lịch sử (trước 11/12, domain hitechviet.vn)
 
 ## Đã xong

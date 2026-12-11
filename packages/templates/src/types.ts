@@ -23,7 +23,15 @@ export interface RenderOptions {
    * cho xem kiểu mở khác). API build không dùng.
    */
   overrides?: { cover?: CoverVariant; ambient?: AmbientEffect };
+  /**
+   * Origin trang chủ nền tảng (builder), mặc định `https://hyvui.com`. Dùng cho link ghi nguồn
+   * ở chân thiệp (mở tab mới) và favicon Hỷ Vui (`<platformUrl>/favicon.svg`, `/apple-touch-icon.png`).
+   */
+  platformUrl?: string;
 }
+
+/** Origin mặc định của nền tảng (builder). */
+export const DEFAULT_PLATFORM_URL = 'https://hyvui.com';
 
 /** Kiểu màn mở thiệp. Xem `THEMING.md` để biết cấu trúc DOM và biến CSS của từng kiểu. */
 export type CoverVariant = 'classic' | 'envelope' | 'doors' | 'fold' | 'film' | 'seal';
@@ -77,12 +85,62 @@ export interface ThemeManifest {
   ambient: AmbientEffect;
   /** Bố cục trang, mặc định `single`. */
   layout?: ThemeLayout;
+  /** Ảnh chia sẻ mạng xã hội 1200×630 (xem `src/og/`). Mẫu nào cũng nên có. */
+  og?: OgSpec;
+}
+
+/** Khung viền ảnh OG. */
+export type OgFrame = 'none' | 'single' | 'double' | 'ornament';
+export const OG_FRAMES: readonly OgFrame[] = ['none', 'single', 'double', 'ornament'];
+
+/** Hoạ tiết riêng của ảnh OG (hình học đơn giản, tự vẽ). */
+export type OgMotif = 'none' | 'hy' | 'stars' | 'seal' | 'petals' | 'leaves' | 'film' | 'rules' | 'masthead' | 'split';
+export const OG_MOTIFS: readonly OgMotif[] = ['none', 'hy', 'stars', 'seal', 'petals', 'leaves', 'film', 'rules', 'masthead', 'split'];
+
+/** Một font Google Fonts dùng trên ảnh OG (phải có subset vietnamese). */
+export interface OgFont {
+  family: string;
+  weight: number;
+  italic?: boolean;
+  /** Viết hoa toàn bộ. */
+  upper?: boolean;
+}
+
+/**
+ * Cấu hình ảnh OG của một mẫu. Các màu là TÊN BIẾN palette (không kèm `--`, ví dụ `"gold"`)
+ * hoặc `#RRGGBB` – nhờ vậy mỗi palette cho ra một ảnh đúng tông.
+ */
+export interface OgSpec {
+  /** Nền toàn ảnh. */
+  bg: string;
+  /** Tấm thiệp bên trong (tuỳ chọn) – chữ nằm trên tấm này. */
+  panel?: string;
+  /** Chữ chính (ngày). */
+  ink: string;
+  /** Tên cô dâu chú rể (mặc định `ink`). */
+  title?: string;
+  /** Chữ phụ (âm lịch). */
+  muted: string;
+  /** Dòng mời nhỏ, hoạ tiết phân cách. */
+  accent: string;
+  /** Khung viền. */
+  line: string;
+  /** Màu hoạ tiết riêng (cánh hoa, chữ trên dấu sáp…), mặc định `accent`. */
+  decor?: string;
+  frame: OgFrame;
+  motif: OgMotif;
+  /** Dòng mời nhỏ phía trên tên, ví dụ "Trân trọng kính mời". */
+  kicker: string;
+  /** Font tên (tiêu đề). */
+  display: OgFont;
+  /** Font dòng mời + ngày. */
+  body: OgFont;
 }
 
 /** Dữ liệu đã chuẩn bị sẵn cho component (đã sắp xếp, cắt theo giới hạn mẫu). */
 export interface RenderContext {
   data: InvitationData;
-  opts: Required<Pick<RenderOptions, 'preview' | 'skipCover'>> & { baseUrl: string | null };
+  opts: Required<Pick<RenderOptions, 'preview' | 'skipCover' | 'platformUrl'>> & { baseUrl: string | null };
   manifest: ThemeManifest;
   groom: PersonInfo;
   bride: PersonInfo;

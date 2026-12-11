@@ -257,3 +257,30 @@ describe('validateInvitationData – features / guests (tên khách mời, tính
     expect(errorsOf({ ...minimal(), guests: 'abc' })).toContain('$.guests: phải là mảng');
   });
 });
+
+describe('media.og (ảnh chia sẻ 1200×630)', () => {
+  const og = { key: 'media/minh-lan/og-ab12cd34ef.jpg', url: '/media/minh-lan/og-ab12cd34ef.jpg', width: 1200, height: 630, alt: 'Thiệp cưới' };
+
+  it('nhận ảnh og hợp lệ và giữ nguyên kích thước', () => {
+    const r = validateInvitationData({ ...minimal(), media: { og, sessions: [], gallery: [] } });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.media.og).toEqual(og);
+  });
+
+  it('không có og → không có trường og', () => {
+    const r = validateInvitationData(minimal());
+    expect(r.ok && r.data.media.og).toBe(undefined);
+  });
+
+  it('chặn URL og không an toàn', () => {
+    expect(errorsOf({ ...minimal(), media: { og: { key: 'k', url: 'javascript:alert(1)' } } }).join()).toContain('media.og.url');
+    expect(errorsOf({ ...minimal(), media: { og: 'og.jpg' } }).join()).toContain('media.og');
+  });
+
+  it('og không tính vào giới hạn 30 ảnh', () => {
+    const gallery = Array.from({ length: 29 }, (_, i) => img(i));
+    const r = validateInvitationData({ ...minimal(), media: { hero: img(99), og, sessions: [], gallery } });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(countImages(r.data.media)).toBe(30);
+  });
+});

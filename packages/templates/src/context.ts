@@ -1,7 +1,7 @@
 import { formatLunarDate, solarToLunar, type ImageRef, type InvitationData, type PersonInfo } from '@wedding/shared';
 import { hasTime, parseVnDate, vnParts } from './lib/datetime';
 import { normalizeBaseUrl, sanitizeMediaUrl } from './lib/url';
-import { AMBIENT_EFFECTS, COVER_VARIANTS, type RenderContext, type RenderOptions, type ThemeManifest } from './types';
+import { AMBIENT_EFFECTS, COVER_VARIANTS, DEFAULT_PLATFORM_URL, type RenderContext, type RenderOptions, type ThemeManifest } from './types';
 
 /** Ngày âm (văn bản) của một thời điểm, theo ngày giờ VN. */
 function autoLunar(ms: number): string {
@@ -70,7 +70,12 @@ export function buildContext(data: InvitationData, manifest: ThemeManifest, opts
 
   return {
     data,
-    opts: { preview, skipCover: !!opts.skipCover, baseUrl: normalizeBaseUrl(opts.baseUrl) },
+    opts: {
+      preview,
+      skipCover: !!opts.skipCover,
+      baseUrl: normalizeBaseUrl(opts.baseUrl),
+      platformUrl: normalizeBaseUrl(opts.platformUrl) ?? DEFAULT_PLATFORM_URL,
+    },
     manifest,
     groom,
     bride,

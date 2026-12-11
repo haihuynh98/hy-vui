@@ -21,8 +21,16 @@ export const MEDIA_TYPES: Readonly<Record<string, MediaType>> = {
   mp3: { ext: 'mp3', contentType: 'audio/mpeg', kind: 'audio', maxBytes: 8 * MB },
 };
 
-/** Tối đa mỗi thiệp: 31 ảnh + 1 nhạc. */
-export const MEDIA_MAX = { image: 31, audio: 1 } as const;
+/**
+ * Ảnh chia sẻ (og:image) do builder vẽ: `og-<hash>.jpg`. Không tính vào hạn mức ảnh
+ * (builder tự xoá file og cũ sau khi đã lưu file mới vào bản nháp).
+ */
+export function isOgMediaName(name: string): boolean {
+  return /^og-[a-z0-9-]{1,37}\.jpg$/.test(name);
+}
+
+/** Tối đa mỗi thiệp: 31 ảnh + 1 nhạc + 2 ảnh chia sẻ `og-*.jpg` (cũ + mới trong lúc thay). */
+export const MEDIA_MAX = { image: 31, audio: 1, og: 2 } as const;
 
 /** Số byte đầu cần đọc để nhận dạng loại file. */
 const SNIFF_BYTES = 32;
