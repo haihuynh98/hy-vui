@@ -62,6 +62,11 @@
     "thanks": "Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình chúng tôi.\nRất hân hạnh được đón tiếp!",
     "features": {
       "guestNames": false
+    },
+    "music": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Canon_in_D_Major_%28ISRC_USUAN1100301%29.mp3",
+      "title": "Canon in D Major – Kevin MacLeod (incompetech.com), CC BY 3.0",
+      "source": "library"
     }
   }
 }
