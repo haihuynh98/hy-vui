@@ -86,15 +86,15 @@ body{font-family:'Lora',Georgia,serif}
 .rv-band>*{max-width:900px;margin-left:auto;margin-right:auto}
 .rv-band .sh-h2,.rv-band .sh-lead{color:var(--cream)}
 .rv-band .rv-rose{color:var(--glow);margin-bottom:28px}
-.sh-fams{display:grid;gap:36px;text-align:center}
-.sh-fam{padding:0 clamp(8px,3vw,40px)}
-.sh-fam+.sh-fam::before{content:"";display:block;width:40px;height:1px;margin:0 auto 36px;background:var(--glow)}
-@media (min-width:720px){.sh-fams{grid-template-columns:1fr 1fr;gap:0}.sh-fam+.sh-fam{border-left:1px solid rgba(226,197,144,.45)}.sh-fam+.sh-fam::before{display:none}}
-.sh-fam-lbl{margin:0 0 12px;font-size:12px;letter-spacing:.32em;color:var(--glow)}
-.sh-fam-body{margin:0;font-size:16px;line-height:1.85}
-.sh-fam-addr{font-size:14px;opacity:.8}
-.sh-fam-child{margin:20px 0 0;font-size:13px;color:var(--glow)}
-.sh-fam-child strong{display:block;margin-top:6px;font-size:clamp(26px,3.4vw,34px);letter-spacing:0;text-transform:none;line-height:1.2;color:var(--cream)}
+.sh-fams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);text-align:center}
+.sh-fam{min-width:0;padding:0 clamp(4px,2vw,40px)}
+.sh-fam-body,.sh-fam-addr,.sh-fam-child strong{text-wrap:balance}
+.sh-fam+.sh-fam{border-left:1px solid rgba(226,197,144,.45)}
+.sh-fam-lbl{margin:0 0 12px;font-size:clamp(11px,2.8vw,12px);letter-spacing:clamp(.18em,1vw,.32em);color:var(--glow)}
+.sh-fam-body{margin:0;font-size:clamp(12.5px,3.5vw,16px);line-height:1.7}
+.sh-fam-addr{display:inline-block;margin-top:6px;font-size:clamp(12px,3.3vw,14px);opacity:.8}
+.sh-fam-child{margin:20px 0 0;font-size:clamp(11px,3vw,13px);color:var(--glow)}
+.sh-fam-child strong{display:block;margin-top:6px;font-size:clamp(19px,5.2vw,34px);letter-spacing:0;text-transform:none;line-height:1.2;color:var(--cream)}
 .rv-menu-card{max-width:760px;margin:0 auto;padding:clamp(28px,5vw,52px) clamp(20px,5vw,56px);box-shadow:0 18px 50px rgba(94,26,34,.08)}
 .rv-menu{margin:0 0 8px;text-align:center;font-size:26px;color:var(--flower)}
 .sh-ev{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(16px,4vw,36px);padding:26px 0}
