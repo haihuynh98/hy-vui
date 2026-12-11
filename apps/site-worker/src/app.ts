@@ -15,18 +15,19 @@ const MEDIA_NAME_RE = /^[a-z0-9-]{1,40}\.(webp|avif|jpg|mp3)$/;
 /**
  * CSP cho trang thiệp và trang hệ thống. Template là MỘT file HTML có script/style inline,
  * font từ Google Fonts, QR từ img.vietqr.io (ảnh https), GA4 (googletagmanager) khi có.
+ * Cloudflare Web Analytics (tự chèn beacon static.cloudflareinsights.com, gửi về cloudflareinsights.com) được phép.
  * Ảnh/nhạc người dùng có thể là `https://…` bất kỳ (validator cho phép) nên img/media-src mở `https:`.
  */
 export function contentSecurityPolicy(builderOrigin?: string): string {
   const ancestors = ["'self'", builderOrigin].filter(Boolean).join(' ');
   return [
     "default-src 'none'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com",
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",
