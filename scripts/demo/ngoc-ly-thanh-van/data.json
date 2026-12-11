@@ -1,0 +1,67 @@
+{
+  "$comment": "Thiệp demo (showcase). Nội dung lấy từ thiệp công khai của cặp đôi; ảnh KHÔNG commit (để trong images/, đã .gitignore). Chạy: node scripts/seed-demo.mjs scripts/demo/ngoc-ly-thanh-van --images <thư-mục-ảnh>",
+  "code": "ngoclythanhvan",
+  "plan": "paid",
+  "heroFile": "anhtop.jpg",
+  "expiresInDays": 30,
+  "ownerEmail": "demo@songhy.local",
+  "data": {
+    "template": "ruou-vang",
+    "palette": "vang-do",
+    "couple": {
+      "groom": {
+        "fullName": "Nguyễn Ngọc Lý",
+        "shortName": "Ngọc Lý",
+        "father": "Nguyễn Văn Lắm",
+        "mother": "Huỳnh Thị Ánh Hồng",
+        "address": "Xã Bắc Bình, Tỉnh Lâm Đồng"
+      },
+      "bride": {
+        "fullName": "Nguyễn Thanh Vân",
+        "shortName": "Thanh Vân",
+        "father": "Nguyễn Bảo Dinh",
+        "mother": "Cao Thị Xuân Lan",
+        "address": "Xã Hàm Liêm, Tỉnh Lâm Đồng"
+      },
+      "weddingDate": "2026-12-20T11:00:00+07:00"
+    },
+    "events": [
+      {
+        "id": "le-thanh-hon",
+        "kind": "thanh_hon",
+        "title": "Lễ thành hôn",
+        "startsAt": "2026-12-20T10:00:00+07:00",
+        "venueName": "Tư gia nhà trai",
+        "address": "Xã Bắc Bình, Tỉnh Lâm Đồng"
+      },
+      {
+        "id": "tiec-cuoi",
+        "kind": "tiec_cuoi",
+        "title": "Tiệc mừng lễ thành hôn",
+        "startsAt": "2026-12-20T11:00:00+07:00",
+        "venueName": "Nhà hàng tiệc cưới Sông Hương",
+        "address": "Đường 18 Tháng 4, Xã Bắc Bình, Tỉnh Lâm Đồng",
+        "lat": 11.2215126,
+        "lng": 108.5081565
+      }
+    ],
+    "gift": {
+      "groom": {
+        "bankBin": "970403",
+        "bankName": "Sacombank",
+        "accountNumber": "050335610645",
+        "accountName": "NGUYEN NGOC LY"
+      },
+      "bride": {
+        "bankBin": "970415",
+        "bankName": "VietinBank",
+        "accountNumber": "14827668",
+        "accountName": "NGUYEN THANH VAN"
+      }
+    },
+    "thanks": "Sự hiện diện của quý khách là niềm vinh hạnh cho gia đình chúng tôi.\nRất hân hạnh được đón tiếp!",
+    "features": {
+      "guestNames": false
+    }
+  }
+}

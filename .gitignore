@@ -12,3 +12,6 @@ dist-sample/
 
 # Ảnh chụp của bên thứ ba, chỉ tham khảo nội bộ
 docs/research/screens/
+
+# Ảnh thiệp demo (không commit)
+scripts/demo/*/images/
