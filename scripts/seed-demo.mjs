@@ -3,7 +3,7 @@
 // Dùng đúng đường code của Queue build: validateInvitationData → render() → R2 `sites/<mã>/index.html`,
 // ảnh ở R2 `media/<mã>/<tên>` (URL `/media/<mã>/<tên>`), dòng D1 `invitations` (+ `media`).
 //
-//   node scripts/seed-demo.mjs scripts/demo/ngoc-ly-thanh-van --images /đường/dẫn/ảnh [--dry-run]
+//   node scripts/seed-demo.mjs scripts/demo/ngoc-ly-thanh-van --images /đường/dẫn/ảnh [--music /đường/dẫn/nhạc.mp3] [--dry-run]
 //
 // Thư mục demo chứa `data.json` (nội dung, commit được). Ảnh gốc KHÔNG commit: truyền `--images`
 // (mặc định `<thư-mục-demo>/images`). `heroFile` = ảnh chính; mọi .jpg/.jpeg/.png/.webp còn lại → gallery
@@ -34,7 +34,7 @@ const argVal = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : undefined)
 const dryRun = args.includes('--dry-run');
 const demoDir = args[0] && !args[0].startsWith('--') ? resolve(args[0]) : null;
 if (!demoDir) {
-  console.error('Cách dùng: node scripts/seed-demo.mjs <thư-mục-demo> [--images <dir>] [--dry-run]');
+  console.error('Cách dùng: node scripts/seed-demo.mjs <thư-mục-demo> [--images <dir>] [--music <file>] [--dry-run]');
   process.exit(1);
 }
 const imagesDir = resolve(argVal('--images') ?? join(demoDir, 'images'));
@@ -103,6 +103,27 @@ for (const [i, f] of galleryFiles.entries()) {
 }
 const images = [hero, ...gallery];
 
+// Nhạc (tuỳ chọn): `--music <file>` → ffmpeg nén MP3 96 kbps, bỏ metadata → R2 media/<mã>/nhac-<hash>.mp3.
+// Không truyền `--music` thì dùng `data.music` trong data.json như cũ (ví dụ nhạc thư viện https).
+let musicFile = null;
+const musicArg = argVal('--music');
+if (!musicArg && cfg.data.music?.source === 'upload') {
+  console.error('data.json có nhạc tự tải lên (source: upload) – cần truyền --music <file>.');
+  process.exit(1);
+}
+if (musicArg) {
+  const src = join(work, 'music-src' + (musicArg.match(/\.[a-z0-9]+$/i)?.[0] ?? '.mp3'));
+  await copyFile(resolve(musicArg), src);
+  const tmp = join(outDir, 'nhac.tmp.mp3');
+  sh('ffmpeg', ['-loglevel', 'error', '-y', '-i', src, '-vn', '-map_metadata', '-1', '-ac', '2', '-ar', '44100', '-b:a', '96k', tmp]);
+  const buf = await readFile(tmp);
+  const name = `nhac-${createHash('sha256').update(buf).digest('hex').slice(0, 8)}.mp3`;
+  const out = join(outDir, name);
+  await writeFile(out, buf);
+  await rm(tmp);
+  musicFile = { name, path: out, size: buf.length, key: `media/${code}/${name}`, url: `/media/${code}/${name}` };
+}
+
 // --- Dữ liệu + render (cùng đường build của Queue) -----------------------------------------
 const now = Date.now();
 const expiresAtMs = now + (cfg.expiresInDays ?? 30) * 86400_000;
@@ -111,6 +132,7 @@ const userData = {
   ...cfg.data,
   media: { hero: hero.ref, sessions: [], gallery: gallery.map((g) => g.ref) },
 };
+if (musicFile) userData.music = { ...(cfg.data.music ?? {}), url: musicFile.url, source: 'upload' };
 const merged = {
   ...userData,
   invitationCode: code,
@@ -129,6 +151,7 @@ await writeFile(htmlPath, html);
 console.log(`Mã thiệp: ${code}  →  https://${code}.${ROOT_DOMAIN}`);
 console.log(`Ảnh: ${images.length} (hero + ${gallery.length} gallery), tổng ${(images.reduce((n, i) => n + i.size, 0) / 1024).toFixed(0)} KB`);
 for (const i of images) console.log(`  ${i.name}  ${i.ref.width}x${i.ref.height}  ${(i.size / 1024).toFixed(0)} KB`);
+if (musicFile) console.log(`Nhạc: ${musicFile.name}  ${(musicFile.size / 1024).toFixed(0)} KB`);
 console.log(`HTML: ${(htmlBytes / 1024).toFixed(1)} KB${htmlBytes > HTML_LIMIT ? '  (VƯỢT 60 KB!)' : ''}`);
 console.log(`Hết hạn: ${new Date(expiresAtMs).toISOString()}`);
 console.log(`Thư mục tạm: ${work}`);
@@ -141,6 +164,10 @@ const wrangler = (a) => sh('npx', ['wrangler', ...a], { cwd: apiDir, env, stdio:
 for (const i of images) {
   wrangler(['r2', 'object', 'put', `${BUCKET}/${i.ref.key}`, '--file', i.path, '--content-type', 'image/webp', '--remote']);
   console.log(`R2 ← ${i.ref.key}`);
+}
+if (musicFile) {
+  wrangler(['r2', 'object', 'put', `${BUCKET}/${musicFile.key}`, '--file', musicFile.path, '--content-type', 'audio/mpeg', '--remote']);
+  console.log(`R2 ← ${musicFile.key}`);
 }
 wrangler(['r2', 'object', 'put', `${BUCKET}/sites/${code}/index.html`, '--file', htmlPath, '--content-type', 'text/html; charset=utf-8', '--remote']);
 console.log(`R2 ← sites/${code}/index.html`);
@@ -158,6 +185,9 @@ const sql = [
   ...images.map(
     (i) => `INSERT INTO media (code, name, size, content_type, created_at) VALUES (${q(code)}, ${q(i.name)}, ${i.size}, 'image/webp', ${now});`,
   ),
+  ...(musicFile
+    ? [`INSERT INTO media (code, name, size, content_type, created_at) VALUES (${q(code)}, ${q(musicFile.name)}, ${musicFile.size}, 'audio/mpeg', ${now});`]
+    : []),
 ].join('\n');
 const sqlPath = join(work, 'seed.sql');
 await writeFile(sqlPath, sql);
