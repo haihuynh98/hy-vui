@@ -26,7 +26,7 @@ a{-webkit-tap-highlight-color:transparent}
 .sh-music--float[hidden]{display:none}
 .sh-ph{display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--ph);color:var(--muted)}
 .sh-ph--alt{background:var(--ph2,var(--ph))}
-.sh-img{width:100%;height:100%;object-fit:cover}
+.sh-img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .sh-lb-item{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;overflow:hidden}
 .sh-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;text-decoration:none;font-size:14px;cursor:pointer;font-family:inherit;line-height:1.2}
 .sh-ev-actions{display:flex;flex-wrap:wrap;gap:8px}
