@@ -4,7 +4,7 @@ import type { MockInstance } from 'vitest';
 import { app } from '../src/app';
 import type { Env } from '../src/env';
 
-// Bindings thật từ wrangler.jsonc (ROOT_DOMAIN = "hitechviet.vn", passthrough bật;
+// Bindings thật từ wrangler.jsonc (ROOT_DOMAIN = "hyvui.com", không passthrough, domain cũ hitechviet.vn;
 // DB và BUCKET giả lập cục bộ, schema từ apps/api/migrations).
 const prodEnv = env as unknown as Env;
 
@@ -16,7 +16,17 @@ const dedicatedEnv: Env = {
   EXTRA_RESERVED: '',
 };
 
-function request(host: string, path = '/', e: Env = prodEnv, init: RequestInit = {}) {
+// Cấu hình "domain dùng chung với website có sẵn" (như giai đoạn 0–1 trên hitechviet.vn).
+const sharedEnv: Env = {
+  ...prodEnv,
+  ROOT_DOMAIN: 'hitechviet.vn',
+  PASSTHROUGH_NON_INVITATION: 'true',
+  LEGACY_DOMAINS: '',
+};
+
+let defaultEnv: Env = prodEnv;
+
+function request(host: string, path = '/', e: Env = defaultEnv, init: RequestInit = {}) {
   return app.request(
     `http://${host}${path}`,
     { ...init, headers: { ...(init.headers as Record<string, string>), Host: host } },
@@ -61,9 +71,11 @@ beforeAll(async () => {
 
 describe('cấu hình wrangler.jsonc', () => {
   it('ROOT_DOMAIN, PASSTHROUGH_NON_INVITATION, BUILDER_ORIGIN', () => {
-    expect(prodEnv.ROOT_DOMAIN).toBe('hitechviet.vn');
-    expect(prodEnv.PASSTHROUGH_NON_INVITATION).toBe('true');
-    expect(prodEnv.BUILDER_ORIGIN).toBe('https://songhy.hitechviet.vn');
+    expect(prodEnv.ROOT_DOMAIN).toBe('hyvui.com');
+    expect(prodEnv.PASSTHROUGH_NON_INVITATION).toBe('false');
+    expect(prodEnv.BUILDER_ORIGIN).toBe('https://hyvui.com');
+    expect(prodEnv.LEGACY_DOMAINS).toBe('hitechviet.vn');
+    expect(prodEnv.LEGACY_BUILDER_LABEL).toBe('songhy');
     expect((prodEnv as unknown as Record<string, unknown>).PLATFORM_HOST).toBeUndefined();
   });
 
@@ -73,15 +85,17 @@ describe('cấu hình wrangler.jsonc', () => {
   });
 });
 
-describe('chế độ passthrough (hitechviet.vn dùng chung với website tin tức)', () => {
+describe('chế độ passthrough (domain dùng chung với website có sẵn)', () => {
   let fetchSpy: MockInstance<typeof fetch>;
 
   beforeEach(() => {
+    defaultEnv = sharedEnv;
     fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => new Response('origin', { status: 200 }));
   });
   afterEach(() => {
+    defaultEnv = prodEnv;
     fetchSpy.mockRestore();
   });
 
@@ -110,7 +124,7 @@ describe('chế độ passthrough (hitechviet.vn dùng chung với website tin t
   });
 
   it('mọi method đều passthrough (POST trên www không bị 405)', async () => {
-    const res = await request('www.hitechviet.vn', '/wp-login.php', prodEnv, {
+    const res = await request('www.hitechviet.vn', '/wp-login.php', sharedEnv, {
       method: 'POST',
       body: 'a=1',
     });
@@ -121,12 +135,12 @@ describe('chế độ passthrough (hitechviet.vn dùng chung với website tin t
   });
 
   it('POST /__ev trên domain gốc vẫn passthrough', async () => {
-    await request('hitechviet.vn', '/__ev', prodEnv, { method: 'POST', body: '{}' });
+    await request('hitechviet.vn', '/__ev', sharedEnv, { method: 'POST', body: '{}' });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it('EXTRA_RESERVED: subdomain đang dùng → passthrough', async () => {
-    const e: Env = { ...prodEnv, EXTRA_RESERVED: 'shop, news' };
+    const e: Env = { ...sharedEnv, EXTRA_RESERVED: 'shop, news' };
     await request('shop.hitechviet.vn', '/', e);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     // Không có trong EXTRA_RESERVED thì là thiệp (chưa có trong D1 → 404), không passthrough.
@@ -144,21 +158,79 @@ describe('chế độ passthrough (hitechviet.vn dùng chung với website tin t
   });
 
   it('POST trên thiệp (ngoài /__ev) → 405, KHÔNG gọi fetch', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/', prodEnv, { method: 'POST' });
+    const res = await request('lan-minh.hitechviet.vn', '/', sharedEnv, { method: 'POST' });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(res.status).toBe(405);
   });
 
   it('POST /__ev trên thiệp → 204', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/__ev', prodEnv, { method: 'POST', body: '{"e":"x"}' });
+    const res = await request('lan-minh.hitechviet.vn', '/__ev', sharedEnv, { method: 'POST', body: '{"e":"x"}' });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(res.status).toBe(204);
   });
 });
 
+describe('domain cũ hitechviet.vn → hyvui.com', () => {
+  let fetchSpy: MockInstance<typeof fetch>;
+  beforeEach(() => {
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('origin', { status: 200 }));
+  });
+  afterEach(() => fetchSpy.mockRestore());
+
+  it.each([
+    ['thiệp', 'lan-minh.hitechviet.vn', '/', 301, 'https://lan-minh.hyvui.com/'],
+    ['thiệp + media + query', 'lan-minh.hitechviet.vn', '/media/lan-minh/hero-ab12.webp?v=1', 301, 'https://lan-minh.hyvui.com/media/lan-minh/hero-ab12.webp?v=1'],
+    ['thiệp chưa có trong D1 vẫn chuyển', 'demo.hitechviet.vn', '/', 301, 'https://demo.hyvui.com/'],
+    ['builder cũ', 'songhy.hitechviet.vn', '/tao?x=1', 301, 'https://hyvui.com/tao?x=1'],
+    ['API cũ (giữ method)', 'api.hitechviet.vn', '/templates', 308, 'https://api.hyvui.com/templates'],
+  ])('%s: %s%s → %i %s', async (_r, host, path, status, location) => {
+    const res = await request(host, path);
+    expect(res.status).toBe(status);
+    expect(res.headers.get('Location')).toBe(location);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('POST tới API cũ → 308 (trình duyệt gửi lại POST)', async () => {
+    const res = await request('api.hitechviet.vn', '/drafts', prodEnv, { method: 'POST', body: '{}' });
+    expect(res.status).toBe(308);
+  });
+
+  it.each([
+    ['domain gốc', 'hitechviet.vn', '/'],
+    ['www', 'www.hitechviet.vn', '/tin-tuc/abc?x=1'],
+    ['subdomain nhiều cấp', 'a.demo.hitechviet.vn', '/'],
+    ['mã không hợp lệ', 'ab.hitechviet.vn', '/'],
+  ])('%s (%s%s) vẫn passthrough về website tin tức', async (_r, host, path) => {
+    const res = await request(host, path);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(await res.text()).toBe('origin');
+  });
+
+  it('POST trên www cũ vẫn passthrough', async () => {
+    await request('www.hitechviet.vn', '/wp-login.php', prodEnv, { method: 'POST', body: 'a=1' });
+    expect((fetchSpy.mock.calls[0]?.[0] as Request).method).toBe('POST');
+  });
+});
+
+describe('hyvui.com (domain riêng)', () => {
+  it('www.hyvui.com → 301 hyvui.com, giữ path', async () => {
+    const res = await request('www.hyvui.com', '/tao?a=1');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://hyvui.com/tao?a=1');
+  });
+
+  it('host lạ → 404, không passthrough', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    const res = await request('evil.com', '/');
+    expect(spy).not.toHaveBeenCalled();
+    expect(res.status).toBe(404);
+    spy.mockRestore();
+  });
+});
+
 describe('trang thiệp theo trạng thái D1', () => {
   it('active → HTML từ R2 kèm noindex, CSP, header bảo mật', async () => {
-    const res = await request('lan-minh.hitechviet.vn');
+    const res = await request('lan-minh.hyvui.com');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
@@ -168,20 +240,20 @@ describe('trang thiệp theo trạng thái D1', () => {
     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");
     expect(csp).toContain('https://fonts.googleapis.com');
     expect(csp).toContain('font-src https://fonts.gstatic.com');
-    expect(csp).toContain("frame-ancestors 'self' https://songhy.hitechviet.vn");
+    expect(csp).toContain("frame-ancestors 'self' https://hyvui.com");
     expect(res.headers.get('ETag')).toBeTruthy();
     expect(await res.text()).toBe(SITE_HTML);
   });
 
   it('If-None-Match khớp → 304', async () => {
-    const first = await request('lan-minh.hitechviet.vn');
+    const first = await request('lan-minh.hyvui.com');
     const etag = first.headers.get('ETag')!;
-    const res = await request('lan-minh.hitechviet.vn', '/', prodEnv, { headers: { 'If-None-Match': etag } });
+    const res = await request('lan-minh.hyvui.com', '/', prodEnv, { headers: { 'If-None-Match': etag } });
     expect(res.status).toBe(304);
   });
 
   it('HEAD → 200, không có body', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/', prodEnv, { method: 'HEAD' });
+    const res = await request('lan-minh.hyvui.com', '/', prodEnv, { method: 'HEAD' });
     expect(res.status).toBe(200);
     expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
     expect(await res.text()).toBe('');
@@ -191,7 +263,7 @@ describe('trang thiệp theo trạng thái D1', () => {
     ['status expired', 'het-han'],
     ['active nhưng đã quá expires_at', 'qua-han'],
   ])('%s → 410 trang "Thiệp đã hết hạn" (noindex)', async (_r, code) => {
-    const res = await request(`${code}.hitechviet.vn`);
+    const res = await request(`${code}.hyvui.com`);
     expect(res.status).toBe(410);
     expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
     const html = await res.text();
@@ -201,7 +273,7 @@ describe('trang thiệp theo trạng thái D1', () => {
   });
 
   it('building → trang "đang được tạo" tự reload, noindex, no-store', async () => {
-    const res = await request('dang-tao.hitechviet.vn');
+    const res = await request('dang-tao.hyvui.com');
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const html = await res.text();
@@ -216,18 +288,18 @@ describe('trang thiệp theo trạng thái D1', () => {
     ['không tồn tại', 'khong-co'],
     ['active nhưng chưa có file trên R2', 'chua-build'],
   ])('%s → 404 noindex', async (_r, code) => {
-    const res = await request(`${code}.hitechviet.vn`);
+    const res = await request(`${code}.hyvui.com`);
     expect(res.status).toBe(404);
     expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
   });
 
   it('đường dẫn con lạ → 404', async () => {
-    expect((await request('lan-minh.hitechviet.vn', '/abc')).status).toBe(404);
+    expect((await request('lan-minh.hyvui.com', '/abc')).status).toBe(404);
   });
 
   it('gọi qua default export của Worker (tích hợp)', async () => {
     const worker = (exports as unknown as { default: Fetcher }).default;
-    const res = await worker.fetch('http://lan-minh.hitechviet.vn/');
+    const res = await worker.fetch('http://lan-minh.hyvui.com/');
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('Thiệp Lan Minh');
   });
@@ -235,7 +307,7 @@ describe('trang thiệp theo trạng thái D1', () => {
 
 describe('media /media/<mã>/<file>', () => {
   it('ảnh → 200, content-type từ R2, cache dài', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/media/lan-minh/hero-ab12.webp');
+    const res = await request('lan-minh.hyvui.com', '/media/lan-minh/hero-ab12.webp');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/webp');
     expect(res.headers.get('Cache-Control')).toContain('max-age=31536000');
@@ -244,7 +316,7 @@ describe('media /media/<mã>/<file>', () => {
   });
 
   it('mp3 có Range → 206 + Content-Range', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/media/lan-minh/nhac-ab12.mp3', prodEnv, {
+    const res = await request('lan-minh.hyvui.com', '/media/lan-minh/nhac-ab12.mp3', prodEnv, {
       headers: { Range: 'bytes=100-199' },
     });
     expect(res.status).toBe(206);
@@ -255,7 +327,7 @@ describe('media /media/<mã>/<file>', () => {
   });
 
   it('Range dạng suffix (bytes=-10) → 206 10 byte cuối', async () => {
-    const res = await request('lan-minh.hitechviet.vn', '/media/lan-minh/nhac-ab12.mp3', prodEnv, {
+    const res = await request('lan-minh.hyvui.com', '/media/lan-minh/nhac-ab12.mp3', prodEnv, {
       headers: { Range: 'bytes=-10' },
     });
     expect(res.status).toBe(206);
@@ -263,16 +335,16 @@ describe('media /media/<mã>/<file>', () => {
   });
 
   it('bản nháp vẫn phục vụ media (builder xem trước)', async () => {
-    const res = await request('ban-nhap.hitechviet.vn', '/media/ban-nhap/hero-ab12.webp');
+    const res = await request('ban-nhap.hyvui.com', '/media/ban-nhap/hero-ab12.webp');
     expect(res.status).toBe(200);
   });
 
   it.each([
-    ['mã trong path khác subdomain', 'lan-minh.hitechviet.vn', '/media/ban-nhap/hero-ab12.webp'],
-    ['file không tồn tại', 'lan-minh.hitechviet.vn', '/media/lan-minh/khong-co.webp'],
-    ['tên file sai định dạng', 'lan-minh.hitechviet.vn', '/media/lan-minh/..%2Fx.html'],
-    ['thiệp hết hạn', 'qua-han.hitechviet.vn', '/media/qua-han/hero-ab12.webp'],
-    ['thiệp không tồn tại', 'khong-co.hitechviet.vn', '/media/khong-co/hero-ab12.webp'],
+    ['mã trong path khác subdomain', 'lan-minh.hyvui.com', '/media/ban-nhap/hero-ab12.webp'],
+    ['file không tồn tại', 'lan-minh.hyvui.com', '/media/lan-minh/khong-co.webp'],
+    ['tên file sai định dạng', 'lan-minh.hyvui.com', '/media/lan-minh/..%2Fx.html'],
+    ['thiệp hết hạn', 'qua-han.hyvui.com', '/media/qua-han/hero-ab12.webp'],
+    ['thiệp không tồn tại', 'khong-co.hyvui.com', '/media/khong-co/hero-ab12.webp'],
   ])('%s → 404', async (_r, host, path) => {
     const res = await request(host, path);
     expect(res.status).toBe(404);
@@ -280,12 +352,18 @@ describe('media /media/<mã>/<file>', () => {
 });
 
 describe('domain dành riêng cho nền tảng (không passthrough)', () => {
-  it.each(['example.vn', 'www.example.vn'])('domain gốc %s → trang chủ', async (host) => {
-    const res = await request(host, '/', dedicatedEnv);
+  it('domain gốc example.vn → trang chủ', async () => {
+    const res = await request('example.vn', '/', dedicatedEnv);
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('<h1>Song Hỷ</h1>');
+    expect(html).toContain('<h1>Hỷ Vui</h1>');
     expect(html).not.toContain('noindex');
+  });
+
+  it('www.example.vn → 301 domain gốc', async () => {
+    const res = await request('www.example.vn', '/', dedicatedEnv);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://example.vn/');
   });
 
   it('Host có port và chữ hoa vẫn nhận đúng mã', async () => {

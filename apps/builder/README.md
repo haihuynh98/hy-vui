@@ -1,7 +1,7 @@
-# apps/builder – trang công cụ tạo thiệp Song Hỷ
+# apps/builder – trang công cụ tạo thiệp Hỷ Vui
 
 Vite + React SPA (tiếng Việt, mobile-first). Deploy thành Worker `songhy-web` (chỉ static assets) tại
-`songhy.hitechviet.vn`. Gọi API theo hợp đồng `docs/phase-1-api.md`.
+`hyvui.com`. Gọi API theo hợp đồng `docs/phase-1-api.md`.
 
 ```bash
 npm run mock -w @wedding/builder   # mock API theo hợp đồng ở http://localhost:8788 (OTP luôn là 123456)

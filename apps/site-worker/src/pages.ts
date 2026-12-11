@@ -39,9 +39,9 @@ ${opts.body}
 /** Trang chủ (chỉ dùng khi domain dành riêng cho nền tảng, không passthrough). */
 export function homePage(rootDomain: string): string {
   return layout({
-    title: 'Song Hỷ – Thiệp cưới online',
+    title: 'Hỷ Vui – Thiệp cưới online',
     noindex: false,
-    body: `    <h1>Song Hỷ</h1>
+    body: `    <h1>Hỷ Vui</h1>
     <p>Nền tảng thiệp cưới online – ${escapeHtml(rootDomain)}</p>`,
   });
 }
@@ -49,7 +49,7 @@ export function homePage(rootDomain: string): string {
 /** Thiệp đã hết hạn. */
 export function expiredPage(builderOrigin: string | undefined): string {
   const link = builderOrigin
-    ? `\n    <p><a href="${escapeHtml(builderOrigin)}">Tạo thiệp cưới online với Song Hỷ</a></p>`
+    ? `\n    <p><a href="${escapeHtml(builderOrigin)}">Tạo thiệp cưới online với Hỷ Vui</a></p>`
     : '';
   return layout({
     title: 'Thiệp đã hết hạn',

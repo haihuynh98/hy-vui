@@ -1,5 +1,5 @@
 /**
- * Client có type cho API Song Hỷ – theo đúng hợp đồng `docs/phase-1-api.md`.
+ * Client có type cho API Hỷ Vui – theo đúng hợp đồng `docs/phase-1-api.md`.
  * Không phụ thuộc DOM ngoài `fetch` (tiêm được để test/mock) và XHR (chỉ để có tiến độ upload).
  */
 import type { InvitationData, InvitationPlan, VietQrBank } from '@wedding/shared';

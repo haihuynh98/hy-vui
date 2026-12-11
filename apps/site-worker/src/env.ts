@@ -13,6 +13,14 @@ export interface Env {
    * Host có nhãn trong danh sách này không bao giờ được coi là thiệp.
    */
   EXTRA_RESERVED?: string;
+  /**
+   * Domain cũ, phân tách bằng dấu phẩy (ví dụ "hyvui.com"). Request tới domain cũ:
+   * `<mã>.<cũ>` → 301 `<mã>.<ROOT_DOMAIN>`, `<LEGACY_BUILDER_LABEL>.<cũ>` → 301 builder,
+   * `api.<cũ>` → 308 `api.<ROOT_DOMAIN>`, còn lại (domain gốc, www…) → passthrough về origin.
+   */
+  LEGACY_DOMAINS?: string;
+  /** Nhãn builder cũ trên domain cũ (ví dụ "songhy"). */
+  LEGACY_BUILDER_LABEL?: string;
   /** Origin của builder (link "Tạo thiệp" trên trang hết hạn, frame-ancestors). */
   BUILDER_ORIGIN?: string;
   /** D1 – metadata thiệp (bảng `invitations`). */

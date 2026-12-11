@@ -22,6 +22,7 @@ const CODE_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9]))*$/;
 export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'www',
   'api',
+  'hyvui',
   'admin',
   'app',
   'mail',

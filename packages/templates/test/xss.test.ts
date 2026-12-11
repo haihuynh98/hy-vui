@@ -55,7 +55,7 @@ function evil(template: string): InvitationData {
 describe('XSS – escape và sanitize', () => {
   it.each(IDS)('mẫu %s không sinh thẻ hay thuộc tính nguy hiểm', (id) => {
     for (const opts of [{}, { preview: true }]) {
-      const doc = render(evil(id), { ...opts, baseUrl: 'https://a.hitechviet.vn' });
+      const doc = render(evil(id), { ...opts, baseUrl: 'https://a.hyvui.com' });
       // Chỉ đúng 2 thẻ <script> do engine sinh: JSON data + runtime (không gtag vì id sai định dạng).
       expect(doc.match(/<script/gi)?.length).toBe(2);
       expect(doc).not.toContain('<script>alert');
@@ -123,8 +123,8 @@ describe('XSS – escape và sanitize', () => {
   it('sanitizeMediaUrl cho phép https, /media/, và blob:/data:image chỉ ở preview', () => {
     expect(sanitizeMediaUrl('https://cdn.example.com/a.webp')).toBe('https://cdn.example.com/a.webp');
     expect(sanitizeMediaUrl('/media/minh-lan/hero.webp')).toBe('/media/minh-lan/hero.webp');
-    expect(sanitizeMediaUrl('blob:https://songhy.hitechviet.vn/abc-123')).toBeNull();
-    expect(sanitizeMediaUrl('blob:https://songhy.hitechviet.vn/abc-123', { preview: true })).toBe('blob:https://songhy.hitechviet.vn/abc-123');
+    expect(sanitizeMediaUrl('blob:https://hyvui.com/abc-123')).toBeNull();
+    expect(sanitizeMediaUrl('blob:https://hyvui.com/abc-123', { preview: true })).toBe('blob:https://hyvui.com/abc-123');
     expect(sanitizeMediaUrl('data:image/webp;base64,AAAA', { preview: true })).toBe('data:image/webp;base64,AAAA');
     expect(sanitizeMediaUrl('data:image/svg+xml;base64,AAAA', { preview: true })).toBeNull();
   });

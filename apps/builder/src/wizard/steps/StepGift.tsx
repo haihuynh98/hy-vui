@@ -157,7 +157,7 @@ export function StepGift() {
     <div className="stack">
       <p className="muted">
         Mã QR VietQR được <b>tạo tự động</b> từ số tài khoản bạn nhập – khách quét bằng mọi app ngân hàng. Để chống giả mạo,
-        Song Hỷ không nhận ảnh QR tải lên. Hãy kiểm tra kỹ số tài khoản trước khi gửi thiệp.
+        Hỷ Vui không nhận ảnh QR tải lên. Hãy kiểm tra kỹ số tài khoản trước khi gửi thiệp.
       </p>
       <AccountCard who="groom" title="Tài khoản chú rể" />
       <AccountCard who="bride" title="Tài khoản cô dâu" />

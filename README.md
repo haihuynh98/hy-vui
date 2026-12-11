@@ -1,6 +1,6 @@
-# Song Hỷ
+# Hỷ Vui
 
-_Slug: `songhy`. Trang chủ: `https://songhy.hitechviet.vn`; thiệp: `https://<mã>.hitechviet.vn` (ví dụ `demo`)._
+_Slug: `songhy`. Trang chủ: `https://hyvui.com`; thiệp: `https://<mã>.hyvui.com` (ví dụ `demo`)._
 
 Nền tảng thiệp cưới online: chọn mẫu, nhập thông tin, bấm "Tạo thiệp" → trang thiệp tĩnh tại `<mã-thiệp>.<domain>`.
 Kế hoạch: [`docs/plan.md`](docs/plan.md). Quy ước dự án: [`CLAUDE.md`](CLAUDE.md).
@@ -48,6 +48,6 @@ Thử subdomain khi chạy cục bộ:
 
 ```bash
 # wrangler dev ghi đè Host theo zone của route → dùng --local-upstream để giả lập một subdomain thiệp:
-npx wrangler dev --port 8787 --local-upstream <mã>.hitechviet.vn   # trong apps/site-worker
+npx wrangler dev --port 8787 --local-upstream <mã>.hyvui.com   # trong apps/site-worker
 curl -i http://127.0.0.1:8787/
 ```

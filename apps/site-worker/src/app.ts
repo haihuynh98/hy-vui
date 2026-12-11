@@ -154,6 +154,37 @@ async function serveMedia(c: Ctx, code: string, pathCode: string, file: string):
 
 export const app = new Hono<AppEnv>();
 
+/** Domain cũ chứa Host (nếu có), ví dụ `hyvui.com`. */
+function legacyDomainOf(env: Env, host: string): string | null {
+  const h = host.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
+  for (const d of parseReservedList(env.LEGACY_DOMAINS)) {
+    if (h === d || h.endsWith(`.${d}`)) return d;
+  }
+  return null;
+}
+
+/**
+ * Domain cũ (đã chuyển nền tảng sang ROOT_DOMAIN): thiệp, builder, API được chuyển hướng
+ * sang domain mới, giữ nguyên path + query. Mọi Host khác của domain cũ (domain gốc, www,
+ * subdomain dịch vụ khác) vẫn passthrough về origin như trước.
+ */
+app.all('*', async (c, next) => {
+  const host = requestHost(c);
+  const legacy = legacyDomainOf(c.env, host);
+  if (!legacy) return next();
+  const url = new URL(c.req.url);
+  const tail = `${url.pathname}${url.search}`;
+  const root = c.env.ROOT_DOMAIN;
+  const label = host.toLowerCase().replace(/:\d+$/, '').slice(0, -(legacy.length + 1));
+  if (label && label === (c.env.LEGACY_BUILDER_LABEL ?? '').trim().toLowerCase()) {
+    return c.redirect(`https://${root}${tail}`, 301);
+  }
+  if (label === 'api') return c.redirect(`https://api.${root}${tail}`, 308);
+  const m = parseHost(host, legacy, parseReservedList(c.env.EXTRA_RESERVED));
+  if (m.kind === 'invitation') return c.redirect(`https://${m.code}.${root}${tail}`, 301);
+  return fetch(c.req.raw);
+});
+
 /**
  * Chế độ passthrough (domain dùng chung với website có sẵn):
  * Host không phải thiệp → chuyển nguyên request về origin, với MỌI method.
@@ -191,10 +222,16 @@ app.get('*', async (c) => {
       return renderNotFound(c);
     }
 
-    case 'root':
+    case 'root': {
       // Chỉ tới được đây khi KHÔNG bật passthrough (domain dành riêng cho nền tảng).
+      // www.<domain> → domain gốc (builder có Custom Domain riêng ở domain gốc).
+      const u = new URL(c.req.url);
+      if (requestHost(c).toLowerCase().startsWith('www.')) {
+        return c.redirect(`https://${c.env.ROOT_DOMAIN}${u.pathname}${u.search}`, 301);
+      }
       if (path === '/') return c.html(homePage(c.env.ROOT_DOMAIN));
       return renderNotFound(c);
+    }
 
     case 'invalid':
     case 'foreign':

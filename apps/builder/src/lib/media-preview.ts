@@ -1,7 +1,7 @@
 /**
  * Đổi URL ảnh/nhạc đã upload (`/media/<mã>/<tên>`) thành URL hiển thị được trong khung xem trước:
  * - file vừa upload trong phiên này → blob: (không cần tải lại);
- * - còn lại → `MEDIA_ORIGIN` của thiệp (production: `https://<mã>.hitechviet.vn`), hoặc giữ
+ * - còn lại → `MEDIA_ORIGIN` của thiệp (production: `https://<mã>.hyvui.com`), hoặc giữ
  *   đường dẫn tương đối khi dev (Vite proxy `/media`).
  */
 import { MEDIA_ORIGIN } from './env';

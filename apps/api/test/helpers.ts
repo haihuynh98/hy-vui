@@ -33,7 +33,7 @@ export async function call(path: string, opts: CallOptions = {}): Promise<Respon
     body = JSON.stringify(opts.body);
     headers['Content-Type'] ??= 'application/json';
   }
-  return app.request(`https://api.hitechviet.vn${path}`, { method: opts.method ?? 'GET', headers, body }, opts.env ?? testEnv);
+  return app.request(`https://api.hyvui.com${path}`, { method: opts.method ?? 'GET', headers, body }, opts.env ?? testEnv);
 }
 
 /** Giả lập siteverify: token "bad" → thất bại, còn lại thành công. Request khác đi tiếp. */

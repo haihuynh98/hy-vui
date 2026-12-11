@@ -20,7 +20,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ACCOUNT_ID = '88765c3943a12796b64544c2b60bf7bf';
-const ROOT_DOMAIN = 'hitechviet.vn';
+const ROOT_DOMAIN = 'hyvui.com';
 const BUCKET = 'songhy-assets';
 const DB = 'songhy-db';
 const MAX_EDGE = 1600;

@@ -196,7 +196,7 @@ function fold(line){
   return out+cur;
 }
 function buildIcs(ev){
-  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Song Hy//Thiep cuoi//VI','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hy Vui//Thiep cuoi//VI','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
     'UID:'+ev.id+'-'+D.code+'@songhy','DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+icsDate(ev.start),'DTEND:'+icsDate(ev.end),
     'SUMMARY:'+icsEsc(ev.title+' – '+D.couple),'LOCATION:'+icsEsc(ev.venue+', '+ev.address),
     'DESCRIPTION:'+icsEsc('Thiệp mời: '+location.href),

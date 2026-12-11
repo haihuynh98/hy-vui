@@ -12,7 +12,7 @@ export interface RenderOptions {
    */
   preview?: boolean;
   /**
-   * Origin của thiệp, vd `https://lan-minh.hitechviet.vn`. Dùng cho og:url và đổi ảnh
+   * Origin của thiệp, vd `https://lan-minh.hyvui.com`. Dùng cho og:url và đổi ảnh
    * `/media/…` thành URL tuyệt đối trong og:image (Zalo/Messenger cần URL tuyệt đối).
    */
   baseUrl?: string;

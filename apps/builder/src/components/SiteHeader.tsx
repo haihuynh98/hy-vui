@@ -3,11 +3,11 @@ import { Link } from '../lib/router';
 
 export function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Song Hỷ – trang chủ">
+    <Link href="/" className="logo" aria-label="Hỷ Vui – trang chủ">
       <span className="logo-mark" aria-hidden="true">
         囍
       </span>
-      <span className="logo-text">Song Hỷ</span>
+      <span className="logo-text">Hỷ Vui</span>
     </Link>
   );
 }
@@ -49,7 +49,7 @@ export function SiteFooter() {
           <Link href="/tao">Tạo thiệp</Link>
           <Link href="/chinh-sach">Chính sách quyền riêng tư</Link>
         </nav>
-        <p className="muted small">© {new Date().getFullYear()} Song Hỷ · hitechviet.vn</p>
+        <p className="muted small">© {new Date().getFullYear()} Hỷ Vui · hyvui.com</p>
       </div>
     </footer>
   );

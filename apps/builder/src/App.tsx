@@ -42,10 +42,10 @@ export function App() {
 
   useEffect(() => {
     document.title = path.startsWith('/tao') || edit
-      ? 'Tạo thiệp – Song Hỷ'
+      ? 'Tạo thiệp – Hỷ Vui'
       : path.startsWith('/chinh-sach')
-        ? 'Chính sách quyền riêng tư – Song Hỷ'
-        : 'Song Hỷ – Tạo thiệp cưới online miễn phí';
+        ? 'Chính sách quyền riêng tư – Hỷ Vui'
+        : 'Hỷ Vui – Tạo thiệp cưới online miễn phí';
   }, [path, edit]);
 
   let page;

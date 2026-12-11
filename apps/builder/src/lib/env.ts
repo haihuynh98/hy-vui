@@ -4,14 +4,14 @@ const env = import.meta.env;
 
 /** Gốc API, không có `/` cuối. */
 export const API_BASE: string = String(
-  env.VITE_API_BASE || (env.PROD ? 'https://api.hitechviet.vn' : 'http://localhost:8788'),
+  env.VITE_API_BASE || (env.PROD ? 'https://api.hyvui.com' : 'http://localhost:8788'),
 ).replace(/\/+$/, '');
 
 /** Sitekey Turnstile. `off` = bỏ qua (chỉ dùng với mock server khi không có mạng). */
 export const TURNSTILE_SITE_KEY: string = String(env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA');
 
 /** Domain gốc của thiệp: `<mã>.<SITE_DOMAIN>`. */
-export const SITE_DOMAIN: string = String(env.VITE_SITE_DOMAIN || 'hitechviet.vn');
+export const SITE_DOMAIN: string = String(env.VITE_SITE_DOMAIN || 'hyvui.com');
 
 /**
  * Origin phục vụ `/media/<mã>/…` cho khung xem trước, `{code}` thay bằng mã thiệp.

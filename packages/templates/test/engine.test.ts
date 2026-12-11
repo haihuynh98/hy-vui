@@ -280,7 +280,7 @@ describe('composeBody & split layout', () => {
 describe('kích thước', () => {
   it.each(IDS)('%s: HTML bản đầy đủ < 60 KB (chưa tính ảnh, font)', (id) => {
     for (const v of COVER_VARIANTS) {
-      const doc = render(sampleData(id), { overrides: { cover: v }, baseUrl: 'https://minh-lan.hitechviet.vn' });
+      const doc = render(sampleData(id), { overrides: { cover: v }, baseUrl: 'https://minh-lan.hyvui.com' });
       expect(encodeURIComponent(doc).replace(/%[0-9A-F]{2}/g, "x").length).toBeLessThan(60 * 1024);
     }
   });

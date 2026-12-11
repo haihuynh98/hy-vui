@@ -26,7 +26,7 @@ const siteEnv: SiteEnv = {
 };
 
 function site(code: string, path = '/') {
-  const host = `${code}.hitechviet.vn`;
+  const host = `${code}.hyvui.com`;
   return siteApp.request(`https://${host}${path}`, { headers: { Host: host } }, siteEnv);
 }
 
@@ -43,7 +43,7 @@ describe('luồng đầy đủ: nháp → dữ liệu → ảnh → OTP → publ
     const draft = await createDraft(ip);
     expect(draft.code).toMatch(/^[a-z0-9]{7}$/);
     expect(draft.editToken.length).toBeGreaterThanOrEqual(43);
-    expect(draft.editUrl).toBe(`https://songhy.hitechviet.vn/edit/${draft.code}#${draft.editToken}`);
+    expect(draft.editUrl).toBe(`https://hyvui.com/edit/${draft.code}#${draft.editToken}`);
     const { code, editToken: token } = draft;
 
     // DB chỉ lưu hash của token
@@ -154,7 +154,7 @@ describe('luồng đầy đủ: nháp → dữ liệu → ảnh → OTP → publ
 
     const done = (await (await call(`/drafts/${code}/status`, { token, ip })).json()) as Record<string, unknown>;
     expect(done.status).toBe('active');
-    expect(done.publishedUrl).toBe(`https://${code}.hitechviet.vn`);
+    expect(done.publishedUrl).toBe(`https://${code}.hyvui.com`);
 
     // HTML đã build trên R2: trường hệ thống do server điền, không phải giá trị client gửi
     const html = await (await testEnv.BUCKET.get(siteKey(code)))!.text();

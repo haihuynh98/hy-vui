@@ -41,7 +41,7 @@ export function Home() {
               <em>gửi trong một đường link</em>
             </h1>
             <p className="hero-lead">
-              Chọn mẫu, điền tên hai bạn và ngày lành – Song Hỷ dựng ngay một trang thiệp cưới tinh tế để gửi qua Zalo,
+              Chọn mẫu, điền tên hai bạn và ngày lành – Hỷ Vui dựng ngay một trang thiệp cưới tinh tế để gửi qua Zalo,
               Messenger. Có đếm ngược, chỉ đường, album ảnh và hộp mừng cưới.
             </p>
             <div className="hero-actions">
@@ -86,7 +86,7 @@ export function Home() {
               <span className="how-num">3</span>
               <div>
                 <h3>Gửi link</h3>
-                <p className="muted small">Nhận link riêng dạng <b>tên-thiệp.hitechviet.vn</b> và mã QR để chia sẻ.</p>
+                <p className="muted small">Nhận link riêng dạng <b>tên-thiệp.hyvui.com</b> và mã QR để chia sẻ.</p>
               </div>
             </li>
           </ol>

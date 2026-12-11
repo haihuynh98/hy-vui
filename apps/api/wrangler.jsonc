@@ -1,4 +1,4 @@
-// Cấu hình Worker API Song Hỷ (`songhy-api`). Hợp đồng: docs/phase-1-api.md.
+// Cấu hình Worker API Hỷ Vui (`songhy-api`). Hợp đồng: docs/phase-1-api.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "songhy-api",
@@ -7,21 +7,21 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
-  // Account chứa zone hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
+  // Account chứa zone hyvui.com (tài khoản đăng nhập có nhiều account nên phải chỉ định).
   "account_id": "88765c3943a12796b64544c2b60bf7bf",
 
-  // Chỉ phục vụ qua api.hitechviet.vn. Route cụ thể thắng route wildcard *.hitechviet.vn/* của
-  // songhy-site, và DNS wildcard `*` đã phủ `api` nên không cần bản ghi riêng.
+  // Custom Domain api.hyvui.com (Cloudflare tự tạo DNS + chứng chỉ; thắng route wildcard của songhy-site).
+  // api.hitechviet.vn (cũ) do songhy-site chuyển hướng 308 về đây.
   "workers_dev": false,
-  "routes": [{ "pattern": "api.hitechviet.vn/*", "zone_name": "hitechviet.vn" }],
+  "routes": [{ "pattern": "api.hyvui.com", "custom_domain": true }],
 
   "vars": {
-    "ROOT_DOMAIN": "hitechviet.vn",
-    "BUILDER_ORIGIN": "https://songhy.hitechviet.vn",
+    "ROOT_DOMAIN": "hyvui.com",
+    "BUILDER_ORIGIN": "https://hyvui.com",
     // `log`: in OTP ra log Worker (wrangler tail). `resend`: gửi email qua Resend (cần secret RESEND_API_KEY).
     "OTP_DELIVERY": "log",
-    "MAIL_FROM": "Song Hỷ <no-reply@hitechviet.vn>",
-    // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain songhy.hitechviet.vn.
+    "MAIL_FROM": "Hỷ Vui <no-reply@hyvui.com>",
+    // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain hyvui.com (+ songhy.hitechviet.vn cũ).
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook"
   },
   // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn).

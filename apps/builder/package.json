@@ -2,7 +2,7 @@
   "name": "@wedding/builder",
   "version": "0.0.0",
   "private": true,
-  "description": "Trang công cụ tạo thiệp Song Hỷ (Vite + React SPA, deploy Worker songhy-web có static assets)",
+  "description": "Trang công cụ tạo thiệp Hỷ Vui (Vite + React SPA, deploy Worker songhy-web có static assets)",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --strictPort",

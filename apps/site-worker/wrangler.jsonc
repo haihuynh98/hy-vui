@@ -1,4 +1,4 @@
-// Cấu hình Worker phục vụ thiệp (Song Hỷ). Xem hướng dẫn đầy đủ trong docs/phase-0.md.
+// Cấu hình Worker phục vụ thiệp (Hỷ Vui). Xem hướng dẫn đầy đủ trong docs/phase-0.md.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "songhy-site",
@@ -7,29 +7,33 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
-  // Account chứa zone hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
+  // Account chứa zone hyvui.com và hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
   "account_id": "88765c3943a12796b64544c2b60bf7bf",
 
   // Tắt URL *.workers.dev – thiệp chỉ được phục vụ qua domain thật.
   "workers_dev": false,
 
   "vars": {
-    "ROOT_DOMAIN": "hitechviet.vn",
-    // Builder (Worker songhy-web, route riêng songhy.hitechviet.vn/*): link trên trang hết hạn + frame-ancestors.
-    "BUILDER_ORIGIN": "https://songhy.hitechviet.vn",
-    // hitechviet.vn dùng chung với website tin tức có sẵn: mọi Host không phải thiệp
-    // (hitechviet.vn, www, subdomain dành riêng, Host lạ) được chuyển nguyên về origin.
-    "PASSTHROUGH_NON_INVITATION": "true",
+    // Domain riêng của nền tảng Hỷ Vui: thiệp ở <mã>.hyvui.com, builder ở hyvui.com (Custom Domain
+    // của Worker songhy-web), API ở api.hyvui.com (Custom Domain của songhy-api).
+    "ROOT_DOMAIN": "hyvui.com",
+    "BUILDER_ORIGIN": "https://hyvui.com",
+    // Domain dành riêng cho nền tảng → không passthrough (www.hyvui.com → 301 hyvui.com).
+    "PASSTHROUGH_NON_INVITATION": "false",
     // Subdomain đang dùng cho dịch vụ khác trên zone, phân tách bằng dấu phẩy (ví dụ "shop,news").
-    // Host có nhãn trong danh sách này không bao giờ thành thiệp → passthrough.
-    "EXTRA_RESERVED": ""
+    "EXTRA_RESERVED": "",
+    // Domain cũ (giai đoạn 0–1 chạy trên hitechviet.vn, dùng chung với website tin tức):
+    // <mã>.hitechviet.vn → 301 <mã>.hyvui.com, songhy.hitechviet.vn → 301 hyvui.com,
+    // api.hitechviet.vn → 308 api.hyvui.com; domain gốc, www và host khác → passthrough về origin.
+    "LEGACY_DOMAINS": "hitechviet.vn",
+    "LEGACY_BUILDER_LABEL": "songhy"
   },
 
-  // CHỈ route wildcard. KHÔNG thêm route "hitechviet.vn/*" – domain gốc là website tin tức,
-  // không đi qua Worker. Route "*.hitechviet.vn/*" cũng khớp www.hitechviet.vn,
-  // nhưng www là từ khoá dành riêng nên được passthrough nguyên về origin.
-  // api.hitechviet.vn/* (songhy-api) và songhy.hitechviet.vn/* (songhy-web) là route cụ thể hơn nên thắng.
+  // Wildcard của domain mới (cần bản ghi DNS `*` proxied) + wildcard domain cũ để chuyển hướng.
+  // KHÔNG thêm route "hitechviet.vn/*" – domain gốc cũ là website tin tức, không đi qua Worker.
+  // hyvui.com và api.hyvui.com là Custom Domain của songhy-web / songhy-api (thắng route wildcard).
   "routes": [
+    { "pattern": "*.hyvui.com/*", "zone_name": "hyvui.com" },
     { "pattern": "*.hitechviet.vn/*", "zone_name": "hitechviet.vn" }
   ],
 

@@ -45,7 +45,7 @@ describe('sampleData / minimalData hợp lệ theo hợp đồng', () => {
 });
 
 describe.each(IDS)('render mẫu %s', (id) => {
-  const full = render(sampleData(id), { baseUrl: 'https://minh-lan.hitechviet.vn' });
+  const full = render(sampleData(id), { baseUrl: 'https://minh-lan.hyvui.com' });
   const min = render(minimalData(id));
 
   it('là tài liệu HTML hoàn chỉnh, có noindex, viewport, charset', () => {
@@ -70,7 +70,7 @@ describe.each(IDS)('render mẫu %s', (id) => {
   it('Open Graph: tiêu đề "chú rể & cô dâu", og:image tuyệt đối từ ảnh hero', () => {
     expect(full).toContain('<meta property="og:title" content="Minh &amp; Lan">');
     expect(full).toContain('<meta property="og:image" content="https://picsum.photos/id/1011/1200/900">');
-    expect(full).toContain('<meta property="og:url" content="https://minh-lan.hitechviet.vn/">');
+    expect(full).toContain('<meta property="og:url" content="https://minh-lan.hyvui.com/">');
     expect(min).not.toContain('og:image"');
   });
 
@@ -124,14 +124,14 @@ describe('tuỳ chọn render', () => {
 
   it('preview: không nạp gtag, cờ preview cho JS, nhận ảnh blob:', () => {
     const data = { ...sampleData(), ga4MeasurementId: 'G-ABC1234' };
-    data.media = { ...data.media, hero: { key: 'x', url: 'blob:https://songhy.hitechviet.vn/3f2a-11aa' } };
+    data.media = { ...data.media, hero: { key: 'x', url: 'blob:https://hyvui.com/3f2a-11aa' } };
     const live = render(data);
     expect(live).toContain('https://www.googletagmanager.com/gtag/js?id=G-ABC1234');
     expect(live).not.toContain('blob:'); // không preview → blob bị chặn
     const prev = render(data, { preview: true });
     expect(prev).not.toContain('googletagmanager');
     expect(prev).toContain('"preview":true');
-    expect(prev).toContain('src="blob:https://songhy.hitechviet.vn/3f2a-11aa"');
+    expect(prev).toContain('src="blob:https://hyvui.com/3f2a-11aa"');
   });
 
   it('palette thay biến màu; palette lạ dùng mặc định', () => {

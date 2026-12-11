@@ -30,15 +30,15 @@ describe('endpoint công khai', () => {
   });
 
   it('cấu hình wrangler.jsonc', () => {
-    expect(testEnv.ROOT_DOMAIN).toBe('hitechviet.vn');
-    expect(testEnv.BUILDER_ORIGIN).toBe('https://songhy.hitechviet.vn');
+    expect(testEnv.ROOT_DOMAIN).toBe('hyvui.com');
+    expect(testEnv.BUILDER_ORIGIN).toBe('https://hyvui.com');
     expect(testEnv.OTP_DELIVERY).toBe('log');
     expect(testEnv.BUILD_QUEUE).toBeDefined();
   });
 });
 
 describe('CORS', () => {
-  it.each(['https://songhy.hitechviet.vn', 'http://localhost:5173'])('preflight từ %s được phép', async (origin) => {
+  it.each(['https://hyvui.com', 'http://localhost:5173'])('preflight từ %s được phép', async (origin) => {
     const res = await call('/drafts', {
       method: 'OPTIONS',
       turnstile: null,

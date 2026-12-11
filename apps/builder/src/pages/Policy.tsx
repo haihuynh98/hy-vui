@@ -9,12 +9,12 @@ export default function Policy() {
     <>
       <SiteHeader />
       <main className="narrow prose">
-        <p className="eyebrow">Song Hỷ</p>
+        <p className="eyebrow">Hỷ Vui</p>
         <h1 className="display">Chính sách quyền riêng tư</h1>
-        <p className="muted small">Cập nhật: 09/12/2026 · Áp dụng cho songhy.hitechviet.vn và các thiệp *.hitechviet.vn</p>
+        <p className="muted small">Cập nhật: 09/12/2026 · Áp dụng cho hyvui.com và các thiệp *.hyvui.com</p>
 
         <p>
-          Song Hỷ tôn trọng dữ liệu cá nhân của bạn và xử lý dữ liệu theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
+          Hỷ Vui tôn trọng dữ liệu cá nhân của bạn và xử lý dữ liệu theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
           Khi bấm “Tạo thiệp online”, bạn đồng ý với các nội dung dưới đây.
         </p>
 
@@ -60,7 +60,7 @@ export default function Policy() {
         <h2>6. Quyền của bạn</h2>
         <p>
           Bạn có quyền được biết, truy cập, chỉnh sửa, yêu cầu xoá dữ liệu, rút lại sự đồng ý và khiếu nại theo Điều 9 Nghị định
-          13/2023/NĐ-CP. Rút lại sự đồng ý đồng nghĩa với việc gỡ thiệp. Liên hệ: <a href="mailto:hotro@hitechviet.vn">hotro@hitechviet.vn</a>.
+          13/2023/NĐ-CP. Rút lại sự đồng ý đồng nghĩa với việc gỡ thiệp. Liên hệ: <a href="mailto:hotro@hyvui.com">hotro@hyvui.com</a>.
           Chúng tôi phản hồi trong vòng 72 giờ.
         </p>
 

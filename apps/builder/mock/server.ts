@@ -19,7 +19,7 @@ const PORT = Number(process.env.PORT ?? 8788);
 const OTP = process.env.MOCK_OTP ?? '123456';
 const BUILD_MS = Number(process.env.MOCK_BUILD_MS ?? 3000);
 const FAIL_BUILD = process.env.MOCK_FAIL_BUILD === '1';
-const ORIGINS = new Set(['https://songhy.hitechviet.vn', 'http://localhost:5173', 'http://127.0.0.1:5173']);
+const ORIGINS = new Set(['https://hyvui.com', 'http://localhost:5173', 'http://127.0.0.1:5173']);
 const MAX_IMAGE = 2 * 1024 * 1024;
 const MAX_MP3 = 8 * 1024 * 1024;
 const TYPES = new Set(['image/webp', 'image/avif', 'image/jpeg', 'audio/mpeg']);
@@ -133,7 +133,7 @@ const server = createServer(async (req, res) => {
         emailVerified: false,
         media: new Map(),
       });
-      return send(res, 201, { code, editToken, editUrl: `https://songhy.hitechviet.vn/edit/${code}#${editToken}` });
+      return send(res, 201, { code, editToken, editUrl: `https://hyvui.com/edit/${code}#${editToken}` });
     }
 
     m = /^\/drafts\/([a-z0-9-]+)(\/.*)?$/.exec(p);
@@ -154,7 +154,7 @@ const server = createServer(async (req, res) => {
         email: d.email,
         emailVerified: d.emailVerified,
         expiresAt: d.expiresAt,
-        publishedUrl: d.status === 'active' ? `https://${d.code}.hitechviet.vn` : undefined,
+        publishedUrl: d.status === 'active' ? `https://${d.code}.hyvui.com` : undefined,
       });
     }
     if (rest === '' && method === 'PUT') {
@@ -240,7 +240,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, {
         status: d.status,
         expiresAt: d.expiresAt,
-        publishedUrl: d.status === 'active' ? `https://${d.code}.hitechviet.vn` : undefined,
+        publishedUrl: d.status === 'active' ? `https://${d.code}.hyvui.com` : undefined,
       });
     }
     return fail(res, 404, 'not_found', 'Không tìm thấy.');
@@ -250,4 +250,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Mock API Song Hỷ: http://localhost:${PORT}  (OTP = ${OTP})`));
+server.listen(PORT, () => console.log(`Mock API Hỷ Vui: http://localhost:${PORT}  (OTP = ${OTP})`));

@@ -2,7 +2,7 @@
   "name": "@wedding/api",
   "version": "0.0.0",
   "private": true,
-  "description": "Worker API Song Hỷ (Hono): bản nháp, upload media R2, OTP, publish → Queue build thiệp",
+  "description": "Worker API Hỷ Vui (Hono): bản nháp, upload media R2, OTP, publish → Queue build thiệp",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8788",

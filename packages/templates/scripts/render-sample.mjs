@@ -34,14 +34,14 @@ await rm(tmpFile);
 
 const files = [];
 for (const t of listTemplates().filter((x) => !only || x.id === only)) {
-  const full = render(sampleData(t.id), { baseUrl: 'https://minh-lan.hitechviet.vn' });
+  const full = render(sampleData(t.id), { baseUrl: 'https://minh-lan.hyvui.com' });
   await writeFile(join(outDir, `${t.id}.html`), full);
   await writeFile(join(outDir, `${t.id}-toi-thieu.html`), render(minimalData(t.id)));
   files.push(`${t.id}.html (${(Buffer.byteLength(full) / 1024).toFixed(1)} KB)`, `${t.id}-toi-thieu.html`);
   if (withVariants) {
     for (const v of COVER_VARIANTS) {
       // Ghi đè tạm kiểu màn mở (manifest giữ nguyên) để xem thử mọi kiểu trên mẫu này.
-      const doc = render(sampleData(t.id), { baseUrl: 'https://minh-lan.hitechviet.vn', overrides: { cover: v } });
+      const doc = render(sampleData(t.id), { baseUrl: 'https://minh-lan.hyvui.com', overrides: { cover: v } });
       await writeFile(join(outDir, `${t.id}--${v}.html`), doc);
       files.push(`${t.id}--${v}.html (${(Buffer.byteLength(doc) / 1024).toFixed(1)} KB)`);
     }

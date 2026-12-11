@@ -3,7 +3,7 @@ import { isHttpsUrl, isSafeMediaUrl } from '@wedding/shared';
 export interface UrlPolicy {
   /** Chế độ xem trước của wizard: cho phép thêm `blob:` và `data:image/*;base64` (ảnh chưa upload). */
   preview?: boolean;
-  /** Origin tuyệt đối (vd `https://lan-minh.hitechviet.vn`) để đổi `/media/…` thành URL tuyệt đối (og:image). */
+  /** Origin tuyệt đối (vd `https://lan-minh.hyvui.com`) để đổi `/media/…` thành URL tuyệt đối (og:image). */
   baseUrl?: string;
 }
 

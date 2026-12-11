@@ -1,4 +1,4 @@
-// Builder Song Hỷ: Worker chỉ có static assets (SPA). KHÔNG deploy tự động – chạy `npm run deploy:builder` ở root.
+// Builder Hỷ Vui: Worker chỉ có static assets (SPA). KHÔNG deploy tự động – chạy `npm run deploy:builder` ở root.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "songhy-web",
@@ -9,8 +9,9 @@
     // /tao, /edit/<mã>, /chinh-sach… đều trả index.html, React tự định tuyến.
     "not_found_handling": "single-page-application"
   },
-  // Route cụ thể thắng route wildcard *.hitechviet.vn/* của songhy-site.
-  "routes": [{ "pattern": "songhy.hitechviet.vn/*", "zone_name": "hitechviet.vn" }],
+  // Custom Domain: Cloudflare tự tạo bản ghi DNS + chứng chỉ cho hyvui.com.
+  // songhy.hitechviet.vn (cũ) do songhy-site chuyển hướng 301 về đây.
+  "routes": [{ "pattern": "hyvui.com", "custom_domain": true }],
   "workers_dev": false,
   "observability": { "enabled": true }
 }
