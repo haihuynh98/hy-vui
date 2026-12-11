@@ -13,7 +13,12 @@
   // Custom Domain api.hyvui.com (Cloudflare tự tạo DNS + chứng chỉ; thắng route wildcard của songhy-site).
   // api.hitechviet.vn (cũ) do songhy-site chuyển hướng 308 về đây.
   "workers_dev": false,
-  "routes": [{ "pattern": "api.hyvui.com", "custom_domain": true }],
+  // Custom Domain lo DNS + chứng chỉ; route cụ thể "api.hyvui.com/*" cần thêm vì route wildcard
+  // "*.hyvui.com/*" của songhy-site được ưu tiên hơn Custom Domain.
+  "routes": [
+    { "pattern": "api.hyvui.com", "custom_domain": true },
+    { "pattern": "api.hyvui.com/*", "zone_name": "hyvui.com" }
+  ],
 
   "vars": {
     "ROOT_DOMAIN": "hyvui.com",

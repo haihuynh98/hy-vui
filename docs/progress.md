@@ -5,7 +5,7 @@
 | Thành phần | Worker | Địa chỉ mới | Cách gắn |
 | --- | --- | --- | --- |
 | Builder | `songhy-web` | https://hyvui.com | Custom Domain (DNS tự tạo) |
-| API | `songhy-api` | https://api.hyvui.com | Custom Domain (DNS tự tạo) |
+| API | `songhy-api` | https://api.hyvui.com | Custom Domain (DNS tự tạo) + route `api.hyvui.com/*` (route wildcard thắng Custom Domain) |
 | Thiệp | `songhy-site` | https://`<mã>`.hyvui.com, www → 301 apex | route `*.hyvui.com/*`, **cần DNS `AAAA * 100::` proxied** |
 
 - Tên Worker / D1 / R2 / Queue giữ tiền tố `songhy-` (tên nội bộ, đổi sẽ phải chuyển dữ liệu).
@@ -14,6 +14,7 @@
   `api.hitechviet.vn` → 308 `api.hyvui.com`; apex/www hitechviet.vn vẫn passthrough về trang tin tức.
 - Turnstile widget đổi tên `hyvui-builder`, domains `hyvui.com` + `songhy.hitechviet.vn`.
 - Email: `MAIL_FROM` = `no-reply@hyvui.com`, trang chính sách ghi `hotro@hyvui.com` – chưa có hộp thư/Email Routing.
+- DNS `AAAA * 100::` proxied và Email Routing `hotro@hyvui.com` → Gmail đã bật (11/12). Đã kiểm tra: mọi địa chỉ mới 200, địa chỉ cũ 301/308 đúng, trang tin tức hitechviet.vn nguyên vẹn.
 - Thiệp demo: `ngoclythanhvan` (mẫu Rượu vang, gói paid demo) – `scripts/seed-demo.mjs`.
 
 ## Lịch sử (trước 11/12, domain hitechviet.vn)
