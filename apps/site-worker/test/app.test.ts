@@ -228,6 +228,42 @@ describe('hyvui.com (domain riêng)', () => {
   });
 });
 
+describe('/cal/<id>.ics', () => {
+  beforeAll(async () => {
+    const now = Date.now();
+    const data = {
+      couple: { groom: { fullName: 'Lê Minh', shortName: 'Minh' }, bride: { fullName: 'Trần Lan', shortName: 'Lan' }, weddingDate: '2027-01-16' },
+      events: [
+        { id: 'tiec-cuoi', kind: 'tiec_cuoi', title: 'Tiệc cưới', startsAt: '2027-01-16T18:00:00+07:00', venueName: 'Nhà hàng A', address: 'Quận 1' },
+        { id: 'tu-gia', kind: 'thanh_hon', title: 'Lễ', startsAt: '2027-01-16T09:00:00+07:00', venueName: 'Tư gia', address: 'Quận 3', hideActions: true },
+      ],
+    };
+    await prodEnv.DB.prepare(
+      `INSERT OR REPLACE INTO invitations (code, status, plan, template, data_json, edit_token_hash, created_at, updated_at, expires_at)
+       VALUES ('lich-cuoi', 'active', 'free', 'toi-gian', ?1, 'x', ?2, ?2, ?3)`,
+    ).bind(JSON.stringify(data), now, now + 10 * DAY).run();
+  });
+
+  it('trả text/calendar cho sự kiện hợp lệ', async () => {
+    const res = await request('lich-cuoi.hyvui.com', '/cal/tiec-cuoi.ics');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/calendar');
+    const body = await res.text();
+    expect(body).toContain('DTSTART:20270116T110000Z');
+    expect(body).toContain('SUMMARY:Tiệc cưới – Minh & Lan');
+    expect(body).toContain('https://lich-cuoi.hyvui.com');
+  });
+
+  it.each([
+    ['sự kiện ẩn nút', 'lich-cuoi.hyvui.com', '/cal/tu-gia.ics'],
+    ['sự kiện không có', 'lich-cuoi.hyvui.com', '/cal/khong-co.ics'],
+    ['thiệp hết hạn', 'het-han.hyvui.com', '/cal/tiec-cuoi.ics'],
+    ['bản nháp', 'ban-nhap.hyvui.com', '/cal/tiec-cuoi.ics'],
+  ])('%s → 404', async (_r, host, path) => {
+    expect((await request(host, path)).status).toBe(404);
+  });
+});
+
 describe('trang thiệp theo trạng thái D1', () => {
   it('active → HTML từ R2 kèm noindex, CSP, header bảo mật', async () => {
     const res = await request('lan-minh.hyvui.com');

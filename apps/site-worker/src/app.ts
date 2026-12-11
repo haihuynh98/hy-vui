@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { parseHost, parseReservedList } from '@wedding/shared';
+import { buildIcs, invitationIcsEvent, parseHost, parseReservedList } from '@wedding/shared';
 import type { Env } from './env';
 import { buildingPage, expiredPage, homePage, notFoundPage } from './pages';
 
@@ -113,6 +113,34 @@ async function serveInvitation(c: Ctx, code: string): Promise<Response> {
   if (!('body' in obj)) return c.body(null, 304);
   c.header('Content-Type', 'text/html; charset=utf-8');
   return c.body(obj.body, 200);
+}
+
+/**
+ * `<mã>.<domain>/cal/<id-sự-kiện>.ics` – file lịch cho nút "Thêm vào lịch" (iPhone mở thẳng
+ * bằng ứng dụng Lịch). Chỉ cho thiệp đang hiệu lực; sự kiện ẩn nút → 404.
+ */
+async function serveIcs(c: Ctx, code: string, eventId: string): Promise<Response> {
+  const row = await c.env.DB.prepare('SELECT status, expires_at, data_json FROM invitations WHERE code = ?1')
+    .bind(code)
+    .first<{ status: string; expires_at: number | null; data_json: string }>();
+  if (!row || row.status !== 'active' || (row.expires_at !== null && row.expires_at <= Date.now())) {
+    return renderNotFound(c);
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(row.data_json);
+  } catch {
+    return renderNotFound(c);
+  }
+  const ev = invitationIcsEvent(data as Parameters<typeof invitationIcsEvent>[0], code, eventId, `https://${code}.${c.env.ROOT_DOMAIN}`);
+  if (!ev) return renderNotFound(c);
+  return c.body(buildIcs(ev), 200, {
+    'Content-Type': 'text/calendar; charset=utf-8',
+    'Content-Disposition': `inline; filename="${eventId}.ics"`,
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': NOINDEX,
+  });
 }
 
 /** `<mã>.<domain>/media/<mã>/<file>` – ảnh/nhạc từ R2, hỗ trợ Range (mp3) và cache dài. */
@@ -238,6 +266,8 @@ app.get('*', async (c) => {
       if (path === '/') return serveInvitation(c, match.code);
       const media = /^\/media\/([^/]+)\/([^/]+)$/.exec(path);
       if (media) return serveMedia(c, match.code, media[1]!, media[2]!);
+      const cal = /^\/cal\/([a-z0-9-]{1,40})\.ics$/.exec(path);
+      if (cal) return serveIcs(c, match.code, cal[1]!);
       return renderNotFound(c);
     }
 

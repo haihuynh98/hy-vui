@@ -205,10 +205,16 @@ function buildIcs(ev){
   return lines.map(fold).join('\r\n')+'\r\n';
 }
 function findEvent(id){var es=D.events||[];for(var i=0;i<es.length;i++){if(es[i].id===id)return es[i]}return null}
+/* iPhone/iPad (Safari, Chrome, in-app): mở file .ics thật do Worker trả (/cal/<id>.ics) – iOS không mở được file lịch tạo bằng JS.
+   Android: Google Calendar (Android không có trình mở .ics mặc định). Máy tính: tải file .ics. */
+function gcalUrl(ev){return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.title+' – '+D.couple)+'&dates='+icsDate(ev.start)+'/'+icsDate(ev.end)+'&location='+encodeURIComponent(ev.venue+', '+ev.address)+'&details='+encodeURIComponent('Thiệp mời: '+location.origin+'/')}
 function downloadIcs(ev){
-  var ics=buildIcs(ev),name=(ev.id||'su-kien')+'.ics';
-  var ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(ios||!window.Blob||!window.URL||!URL.createObjectURL){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);return}
+  var ua=navigator.userAgent,ics,name=(ev.id||'su-kien')+'.ics';
+  var ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&!D.preview){location.href='/cal/'+encodeURIComponent(ev.id)+'.ics';return}
+  if(/Android/i.test(ua)){var w=window.open(gcalUrl(ev),'_blank');if(!w)location.href=gcalUrl(ev);return}
+  ics=buildIcs(ev);
+  if(!window.Blob||!window.URL||!URL.createObjectURL){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);return}
   var url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
   var a=doc.createElement('a');a.href=url;a.download=name;a.rel='noopener';doc.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(url);if(a.parentNode)a.parentNode.removeChild(a)},1500);
