@@ -1,6 +1,7 @@
 /** Lưới mẫu thiệp ở trang chủ: render thật từ `sampleData` (nạp lười cùng chunk template). */
 import { useMemo } from 'react';
-import { listTemplates, render, sampleData } from '@wedding/templates';
+import { listTemplates, render } from '@wedding/templates';
+import { demoData } from '../lib/demo';
 import { Link } from '../lib/router';
 import { PhoneFrame } from './PhoneFrame';
 
@@ -9,7 +10,7 @@ export default function TemplateGallery() {
     () =>
       listTemplates().map((m) => ({
         manifest: m,
-        html: render(sampleData(m.id), { preview: true, skipCover: true }),
+        html: render(demoData(m.id), { preview: true, skipCover: true }),
       })),
     [],
   );

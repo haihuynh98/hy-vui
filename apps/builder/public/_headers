@@ -12,3 +12,6 @@
 
 /template-thumbs/*
   Cache-Control: public, max-age=86400
+
+/demo/*
+  Cache-Control: public, max-age=86400

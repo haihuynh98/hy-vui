@@ -5,7 +5,7 @@
 //
 // Cần `playwright` có sẵn Chromium (npx playwright install chromium) và @napi-rs/canvas
 // (devDependency của @wedding/templates) để nén WebP. Mọi ảnh trong dữ liệu mẫu (picsum) được thay bằng
-// thumb-assets/couple.jpg – ảnh cưới của một cặp đôi giả tưởng do AI tạo (ChatGPT), không phải người thật –
+// public/demo/couple.webp – ảnh cưới của một cặp đôi giả tưởng do AI tạo (ChatGPT), không phải người thật –
 // nên kết quả không phụ thuộc mạng. Kết quả commit vào public/ – chạy lại khi thêm mẫu
 // hoặc đổi giao diện màn mở thiệp (test/thumbs.test.ts báo thiếu ảnh khi thêm mẫu mới).
 import { build } from 'esbuild';
@@ -45,7 +45,7 @@ await build({
 });
 const lib = await import(pathToFileURL(bundle).href);
 
-const photo = await readFile(join(here, 'thumb-assets', 'couple.jpg'));
+const photo = await readFile(join(here, '..', 'public', 'demo', 'couple.webp'));
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
@@ -54,7 +54,7 @@ await page.route('**/*', (route) => {
   const url = route.request().url();
   if (url.startsWith('file:') || url.startsWith('data:') || /fonts\.(googleapis|gstatic)\.com/.test(url)) return route.continue();
   if (route.request().resourceType() === 'image') {
-    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: photo });
+    return route.fulfill({ status: 200, contentType: 'image/webp', body: photo });
   }
   return route.abort(); // nhạc, analytics…
 });
