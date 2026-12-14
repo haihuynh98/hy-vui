@@ -15,6 +15,7 @@ export default defineConfig(async () => {
             OTP_PEPPER: 'test-pepper',
             // Production gửi OTP qua Resend; test in OTP ra log để đọc lại.
             OTP_DELIVERY: 'log',
+            ADMIN_TOKEN: 'test-admin-token-0123456789abcdefghij',
           },
         },
       }),

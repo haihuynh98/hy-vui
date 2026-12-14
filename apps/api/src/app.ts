@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { cors } from 'hono/cors';
 import { TRACK_EVENTS, VIETQR_BANKS, isValidInvitationCode, validateInvitationData, vnDay } from '@wedding/shared';
 import { listTemplates } from '@wedding/templates';
-import { buildInvitation } from './build';
+import { buildInvitation, rebuildInvitation } from './build';
 import {
   FREE_PER_EMAIL,
   FREE_PLAN_DAYS,
@@ -516,6 +516,46 @@ app.get('/drafts/:code/stats', async (c) => {
     200,
     { 'Cache-Control': 'no-store' },
   );
+});
+
+/** Số thiệp tối đa trong một lần `POST /admin/rebuild`. */
+export const REBUILD_MAX = 50;
+
+/** Chặn route admin: cần secret `ADMIN_TOKEN` (≥ 32 ký tự) và đúng Bearer. Không cấu hình → 404 như route không tồn tại. */
+async function requireAdmin(c: Ctx): Promise<void> {
+  const secret = c.env.ADMIN_TOKEN;
+  if (!secret || secret.length < 32) throw new ApiError(404, 'not_found', 'Không tìm thấy.');
+  const m = /^Bearer\s+(\S{32,512})$/.exec(c.req.header('Authorization') ?? '');
+  if (!m || !constantTimeEqual(await sha256Hex(m[1]!), await sha256Hex(secret))) {
+    throw new ApiError(401, 'unauthorized', 'Sai mã quản trị.');
+  }
+}
+
+// POST /admin/rebuild – build lại HTML của thiệp đã publish (sau khi bật GA4, sửa template…).
+// Body: `{ "codes": ["abc123", …] }` hoặc `{ "all": true }` (mọi thiệp `active`), thêm `"dryRun": true` để chỉ render thử.
+// Không đổi trạng thái thiệp; thiệp lỗi dữ liệu giữ nguyên HTML cũ và được báo trong `results`.
+app.post('/admin/rebuild', async (c) => {
+  await requireAdmin(c);
+  const body = await readJson(c, 16 * 1024);
+  const dryRun = body.dryRun === true;
+  let codes: string[];
+  if (body.all === true) {
+    const rows = await c.env.DB.prepare(`SELECT code FROM invitations WHERE status = 'active' ORDER BY code LIMIT ?1`)
+      .bind(REBUILD_MAX + 1)
+      .all<{ code: string }>();
+    codes = rows.results.map((r) => r.code);
+  } else if (Array.isArray(body.codes) && body.codes.every((x) => typeof x === 'string' && isValidInvitationCode(x))) {
+    codes = [...new Set(body.codes as string[])];
+  } else {
+    throw new ApiError(400, 'invalid_body', 'Cần `codes` (mảng mã thiệp hợp lệ) hoặc `all: true`.');
+  }
+  if (codes.length > REBUILD_MAX) {
+    throw new ApiError(400, 'too_many', `Tối đa ${REBUILD_MAX} thiệp mỗi lần.`);
+  }
+  const results = [];
+  for (const code of codes) results.push(await rebuildInvitation(c.env, code, dryRun));
+  console.log(`[admin] rebuild dryRun=${dryRun} ${results.map((r) => `${r.code}:${r.ok ? 'ok' : r.error}`).join(' ')}`);
+  return c.json({ dryRun, results });
 });
 
 // GET /drafts/:code/status

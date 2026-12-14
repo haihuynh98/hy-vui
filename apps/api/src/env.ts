@@ -22,6 +22,8 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   OTP_PEPPER?: string;
   RESEND_API_KEY?: string;
+  /** Secret cho `POST /admin/*` (≥ 32 ký tự). Không đặt → các route admin trả 404. */
+  ADMIN_TOKEN?: string;
 
   DB: D1Database;
   BUCKET: R2Bucket;
