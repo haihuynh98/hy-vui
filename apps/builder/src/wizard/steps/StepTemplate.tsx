@@ -1,5 +1,8 @@
 import { useWizard } from '../context';
 
+/** Ảnh chụp sẵn màn mở thiệp của từng mẫu – sinh bằng scripts/gen-template-thumbs.mjs. */
+export const templateThumb = (id: string) => `/template-thumbs/${id}.webp`;
+
 export function StepTemplate() {
   const { state, dispatch, templates, manifest } = useWizard();
   const palette = state.data.palette ?? manifest.palettes[0]?.id;
@@ -19,9 +22,16 @@ export function StepTemplate() {
               className={`choice ${active ? 'is-active' : ''}`}
               onClick={() => dispatch({ type: 'setTemplate', template: t.id })}
             >
-              <span className="choice-art" style={{ background: p0.bg, color: p0.accent ?? p0.ink }} aria-hidden="true">
-                <span className="choice-art-names">A &amp; B</span>
-                <span className="choice-art-bar" style={{ background: p0.ph ?? p0.accent }} />
+              <span className="choice-art" style={{ background: p0.bg }} aria-hidden="true">
+                <img
+                  src={templateThumb(t.id)}
+                  alt=""
+                  width={240}
+                  height={400}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+                />
               </span>
               <span className="choice-body">
                 <span className="choice-title">{t.name}</span>
