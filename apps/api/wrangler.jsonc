@@ -42,6 +42,9 @@
   ],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "songhy-assets" }],
 
+  // Cron 01:00 UTC = 8:00 giờ Việt Nam: tổng kết ngày hôm qua gửi Telegram (src/notify.ts).
+  "triggers": { "crons": ["0 1 * * *"] },
+
   // Build thiệp tách khỏi request: publish → Queue → consumer (cùng Worker) → R2 sites/<mã>/index.html.
   "queues": {
     "producers": [{ "binding": "BUILD_QUEUE", "queue": "songhy-build" }],
