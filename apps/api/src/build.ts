@@ -21,6 +21,33 @@ async function markFailed(env: Env, code: string, error: string): Promise<void> 
     .run();
 }
 
+const INVALID_JSON = 'data_json không phải JSON hợp lệ';
+
+interface SiteRow {
+  code: string;
+  plan: 'free' | 'paid';
+  data_json: string;
+  expires_at: number | null;
+}
+
+/** Dữ liệu D1 → HTML (ghép trường hệ thống, validate, render). Không ghi gì. */
+export function renderSite(env: Env, row: SiteRow): { ok: true; html: string } | { ok: false; error: string } {
+  let userData: unknown;
+  try {
+    userData = JSON.parse(row.data_json);
+  } catch {
+    return { ok: false, error: INVALID_JSON };
+  }
+  const merged = buildSystemData(env, userData, row.code, row.plan, row.expires_at ?? Date.now());
+  const v = validateInvitationData(merged);
+  if (!v.ok) return { ok: false, error: v.errors.join('; ') };
+  try {
+    return { ok: true, html: render(v.data, { baseUrl: `https://${row.code}.${env.ROOT_DOMAIN}` }) };
+  } catch (e) {
+    return { ok: false, error: e instanceof UnknownTemplateError ? e.message : `Lỗi render: ${String(e)}` };
+  }
+}
+
 /**
  * Sinh `sites/<mã>/index.html` cho một thiệp đang `building`.
  *
@@ -37,31 +64,12 @@ export async function buildInvitation(env: Env, code: string): Promise<BuildResu
   if (!row) return { ok: true, skipped: true, reason: 'not_found' };
   if (row.status !== 'building') return { ok: true, skipped: true, reason: `status_${row.status}` };
 
-  let userData: unknown;
-  try {
-    userData = JSON.parse(row.data_json);
-  } catch {
-    await markFailed(env, code, 'data_json không phải JSON hợp lệ');
-    return { ok: false, error: 'invalid_json' };
+  const r = renderSite(env, row);
+  if (!r.ok) {
+    await markFailed(env, code, r.error);
+    return { ok: false, error: r.error === INVALID_JSON ? 'invalid_json' : r.error };
   }
-  const merged = buildSystemData(env, userData, code, row.plan, row.expires_at ?? Date.now());
-  const v = validateInvitationData(merged);
-  if (!v.ok) {
-    const error = v.errors.join('; ');
-    await markFailed(env, code, error);
-    return { ok: false, error };
-  }
-
-  let html: string;
-  try {
-    html = render(v.data, { baseUrl: `https://${code}.${env.ROOT_DOMAIN}` });
-  } catch (e) {
-    const error = e instanceof UnknownTemplateError ? e.message : `Lỗi render: ${String(e)}`;
-    await markFailed(env, code, error);
-    return { ok: false, error };
-  }
-
-  await env.BUCKET.put(siteKey(code), html, {
+  await env.BUCKET.put(siteKey(code), r.html, {
     httpMetadata: { contentType: 'text/html; charset=utf-8' },
   });
   const now = Date.now();
@@ -99,4 +107,29 @@ export async function handleBuildBatch(batch: MessageBatch<BuildMessage>, env: E
       }
     }
   }
+}
+
+export type RebuildResult =
+  | { code: string; ok: true; bytes: number; written: boolean }
+  | { code: string; ok: false; error: string };
+
+/**
+ * Build lại HTML của thiệp ĐÃ publish (`active`) – ví dụ sau khi bật GA4 hay sửa template.
+ * Không đổi trạng thái, không đánh `failed`: dữ liệu lỗi chỉ được báo lại, HTML cũ giữ nguyên.
+ * `dryRun` → chỉ render và báo kích thước, không ghi R2.
+ */
+export async function rebuildInvitation(env: Env, code: string, dryRun = false): Promise<RebuildResult> {
+  const row = await env.DB.prepare('SELECT code, status, plan, data_json, expires_at FROM invitations WHERE code = ?1')
+    .bind(code)
+    .first<SiteRow & { status: string }>();
+  if (!row) return { code, ok: false, error: 'not_found' };
+  if (row.status !== 'active') return { code, ok: false, error: `status_${row.status}` };
+  const r = renderSite(env, row);
+  if (!r.ok) return { code, ok: false, error: r.error };
+  const bytes = new TextEncoder().encode(r.html).length;
+  if (!dryRun) {
+    await env.BUCKET.put(siteKey(code), r.html, { httpMetadata: { contentType: 'text/html; charset=utf-8' } });
+    await env.DB.prepare('UPDATE invitations SET updated_at = ?2 WHERE code = ?1').bind(code, Date.now()).run();
+  }
+  return { code, ok: true, bytes, written: !dryRun };
 }

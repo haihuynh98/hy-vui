@@ -3,3 +3,5 @@
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 OTP_PEPPER=dev-only-pepper-khong-dung-cho-production
 # RESEND_API_KEY=re_xxx   # chỉ cần khi OTP_DELIVERY=resend
+# Mã quản trị cho POST /admin/rebuild (≥ 32 ký tự). Production: `npx wrangler secret put ADMIN_TOKEN`.
+# ADMIN_TOKEN=dev-admin-token-chi-dung-cuc-bo-0123456789
