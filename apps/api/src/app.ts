@@ -4,6 +4,7 @@ import { cors } from 'hono/cors';
 import { TRACK_EVENTS, VIETQR_BANKS, isValidInvitationCode, validateInvitationData, vnDay } from '@wedding/shared';
 import { listTemplates } from '@wedding/templates';
 import { buildInvitation, rebuildInvitation } from './build';
+import { dailySummary, sendTelegram, summaryMessage } from './notify';
 import {
   FREE_PER_EMAIL,
   FREE_PLAN_DAYS,
@@ -556,6 +557,16 @@ app.post('/admin/rebuild', async (c) => {
   for (const code of codes) results.push(await rebuildInvitation(c.env, code, dryRun));
   console.log(`[admin] rebuild dryRun=${dryRun} ${results.map((r) => `${r.code}:${r.ok ? 'ok' : r.error}`).join(' ')}`);
   return c.json({ dryRun, results });
+});
+
+// POST /admin/notify-test – gửi thử tổng kết hôm qua qua Telegram (kiểm tra secret bot).
+app.post('/admin/notify-test', async (c) => {
+  await requireAdmin(c);
+  if (!c.env.TELEGRAM_BOT_TOKEN || !c.env.TELEGRAM_CHAT_ID) {
+    throw new ApiError(409, 'not_configured', 'Chưa đặt TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID.');
+  }
+  const sent = await sendTelegram(c.env, summaryMessage(c.env, await dailySummary(c.env)));
+  return c.json({ sent }, sent ? 200 : 502);
 });
 
 // GET /drafts/:code/status

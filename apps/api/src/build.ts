@@ -2,6 +2,7 @@ import { validateInvitationData } from '@wedding/shared';
 import { render, UnknownTemplateError } from '@wedding/templates';
 import type { BuildMessage, Env } from './env';
 import { buildSystemData } from './drafts';
+import { notifyPublished } from './notify';
 
 export type BuildResult =
   | { ok: true; skipped?: false }
@@ -57,10 +58,10 @@ export function renderSite(env: Env, row: SiteRow): { ok: true; html: string } |
  */
 export async function buildInvitation(env: Env, code: string): Promise<BuildResult> {
   const row = await env.DB.prepare(
-    'SELECT code, status, plan, data_json, expires_at FROM invitations WHERE code = ?1',
+    'SELECT code, status, plan, template, data_json, expires_at, published_at FROM invitations WHERE code = ?1',
   )
     .bind(code)
-    .first<{ code: string; status: string; plan: 'free' | 'paid'; data_json: string; expires_at: number | null }>();
+    .first<SiteRow & { status: string; template: string; published_at: number | null }>();
   if (!row) return { ok: true, skipped: true, reason: 'not_found' };
   if (row.status !== 'building') return { ok: true, skipped: true, reason: `status_${row.status}` };
 
@@ -80,6 +81,15 @@ export async function buildInvitation(env: Env, code: string): Promise<BuildResu
   )
     .bind(code, now)
     .run();
+  if (row.published_at === null) {
+    let data: unknown = null;
+    try {
+      data = JSON.parse(row.data_json);
+    } catch {
+      // đã parse được trong renderSite – không xảy ra
+    }
+    await notifyPublished(env, { code, plan: row.plan, template: row.template, expiresAt: row.expires_at, data });
+  }
   return { ok: true };
 }
 

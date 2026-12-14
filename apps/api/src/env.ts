@@ -24,6 +24,10 @@ export interface Env {
   RESEND_API_KEY?: string;
   /** Secret cho `POST /admin/*` (≥ 32 ký tự). Không đặt → các route admin trả 404. */
   ADMIN_TOKEN?: string;
+  /** Bot Telegram báo thiệp mới + tổng kết mỗi sáng (từ @BotFather). Thiếu → không gửi. */
+  TELEGRAM_BOT_TOKEN?: string;
+  /** Chat nhận tin (id người dùng hoặc nhóm). */
+  TELEGRAM_CHAT_ID?: string;
 
   DB: D1Database;
   BUCKET: R2Bucket;
