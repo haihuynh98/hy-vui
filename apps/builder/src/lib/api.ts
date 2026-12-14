@@ -45,6 +45,22 @@ export interface StatusResponse {
   expiresAt?: string;
 }
 
+export interface EventStat {
+  count: number;
+  visitors: number;
+}
+
+/** `GET /drafts/:code/stats` – bộ đếm nội bộ của thiệp. */
+export interface StatsResponse {
+  views: number;
+  /** Tổng khách khác nhau theo từng ngày. */
+  visitors: number;
+  opens: number;
+  events: Record<string, EventStat>;
+  daily: { day: string; views: number; visitors: number }[];
+  updatedAt: string;
+}
+
 export type MediaContentType = 'image/webp' | 'image/avif' | 'image/jpeg' | 'audio/mpeg';
 
 /** Lỗi API đã chuẩn hoá. `code` lấy từ body `{ error: { code } }`, hoặc `network` / `http_<status>`. */
@@ -131,6 +147,7 @@ export interface ApiClient {
   verifyOtp(auth: DraftAuth, email: string, otp: string): Promise<{ ok: boolean }>;
   publish(auth: DraftAuth, plan: InvitationPlan, turnstileToken: string): Promise<StatusResponse>;
   status(auth: DraftAuth): Promise<StatusResponse>;
+  stats(auth: DraftAuth): Promise<StatsResponse>;
 }
 
 /** Tên file media theo hợp đồng: `[a-z0-9-]{1,40}\.(webp|avif|jpg|mp3)`. */
@@ -200,6 +217,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     publish: (auth, plan, token) =>
       request('POST', draftPath(auth, '/publish'), { auth, body: { plan, consent: true }, turnstile: token }),
     status: (auth) => request('GET', draftPath(auth, '/status'), { auth }),
+    stats: (auth) => request('GET', draftPath(auth, '/stats'), { auth }),
   };
 }
 

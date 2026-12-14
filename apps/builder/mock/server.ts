@@ -8,6 +8,7 @@
  * - Turnstile: chỉ kiểm tra có header `CF-Turnstile-Response`.
  * - OTP: in ra console; mặc định luôn là `MOCK_OTP` (123456) cho dễ test.
  * - Publish: `building` → `active` sau `MOCK_BUILD_MS` (3 giây). `MOCK_FAIL_BUILD=1` để giả lập lỗi build.
+ * - `MOCK_SEED_ACTIVE=1`: tạo sẵn một thiệp đã xuất bản (in link sửa ra console) để xem màn quản lý + lượt xem.
  * - Phục vụ luôn `/media/<mã>/<tên>` (Vite dev server proxy `/media` sang đây cho khung xem trước).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -157,6 +158,35 @@ const server = createServer(async (req, res) => {
         publishedUrl: d.status === 'active' ? `https://${d.code}.hyvui.com` : undefined,
       });
     }
+    if (rest === '/stats' && method === 'GET') {
+      const today = new Date(Date.now() + 7 * 3600_000);
+      const daily = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(today.getTime() - (6 - i) * 86400_000).toISOString().slice(0, 10);
+        const v = [3, 8, 5, 14, 22, 9, 12][i]!;
+        return { day: d, views: v + Math.floor(v / 3), visitors: v };
+      });
+      const views = daily.reduce((a, r) => a + r.views, 0);
+      const visitors = daily.reduce((a, r) => a + r.visitors, 0);
+      const ev = (count: number, visitors: number) => ({ count, visitors });
+      return send(res, 200, {
+        views,
+        visitors,
+        opens: 61,
+        events: {
+          invitation_view: ev(views, visitors),
+          invitation_open: ev(61, 55),
+          map_click: ev(18, 15),
+          calendar_add: ev(9, 9),
+          gift_qr_view: ev(14, 12),
+          account_copy: ev(6, 6),
+          music_play: ev(30, 28),
+          gallery_open: ev(25, 19),
+          share_click: ev(4, 4),
+        },
+        daily,
+        updatedAt: new Date().toISOString(),
+      });
+    }
     if (rest === '' && method === 'PUT') {
       if (d.status === 'active' || d.status === 'building') return fail(res, 409, 'already_published', 'Thiệp đã được tạo, không sửa được nữa.');
       const body = await readJson(req);
@@ -250,4 +280,22 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Mock API Hỷ Vui: http://localhost:${PORT}  (OTP = ${OTP})`));
+server.listen(PORT, () => {
+  console.log(`Mock API Hỷ Vui: http://localhost:${PORT}  (OTP = ${OTP})`);
+  if (process.env.MOCK_SEED_ACTIVE === '1') {
+    const code = newCode();
+    const editToken = randomBytes(32).toString('base64url');
+    drafts.set(code, {
+      code,
+      tokenHash: sha(editToken),
+      status: 'active',
+      plan: 'free',
+      data: { template: listTemplates()[0]!.id },
+      email: 'demo@example.com',
+      emailVerified: true,
+      expiresAt: new Date(Date.now() + 10 * 86400_000).toISOString(),
+      media: new Map(),
+    });
+    console.log(`  ↳ Thiệp mẫu đã xuất bản: http://localhost:5173/edit/${code}#${editToken}`);
+  }
+});

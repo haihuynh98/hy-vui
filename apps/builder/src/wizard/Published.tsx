@@ -12,6 +12,7 @@ import { formatVnDateTime } from '../lib/text';
 import { QrCode, downloadQrPng } from '../components/QrCode';
 import { SiteFooter, SiteHeader } from '../components/SiteHeader';
 import { Alert, CopyButton, copyText } from '../components/ui';
+import { InvitationStats } from './InvitationStats';
 
 const POLL_MS = 2000;
 const POLL_TIMEOUT_MS = 3 * 60_000;
@@ -128,6 +129,7 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
             Gói miễn phí · hiển thị đến <b>{formatVnDateTime(st.expiresAt)}</b>
           </p>
         )}
+        <InvitationStats auth={auth} />
         <div className="success-actions">
           <a href={url} target="_blank" rel="noopener" className="btn btn-ghost">
             Mở thiệp
@@ -143,6 +145,7 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
       <div className="success">
         <h1 className="display">Thiệp đã hết hạn</h1>
         <p className="muted">Thiệp {url.replace(/^https:\/\//, '')} đã hết thời gian hiển thị. Tính năng gia hạn sẽ có ở bản sau.</p>
+        <InvitationStats auth={auth} />
       </div>
     );
   } else {

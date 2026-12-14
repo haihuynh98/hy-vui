@@ -470,3 +470,76 @@ describe('favicon Hỷ Vui', () => {
     expect((await request('evil.com', '/favicon.ico')).status).toBe(404);
   });
 });
+
+describe('bộ đếm sự kiện POST /__ev', () => {
+  const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Zalo iOS';
+  const send = (host: string, body: string, headers: Record<string, string> = {}) =>
+    request(host, '/__ev', prodEnv, {
+      method: 'POST',
+      body,
+      headers: { 'User-Agent': UA, 'CF-Connecting-IP': '203.0.113.7', ...headers },
+    });
+  const ev = (e: string, c = 'dem-xem') => JSON.stringify({ e, c, p: {}, t: Date.now() });
+
+  async function hits(code = 'dem-xem') {
+    const r = await prodEnv.DB.prepare('SELECT event, visitor, n FROM event_hits WHERE code = ?1 ORDER BY event, visitor')
+      .bind(code)
+      .all<{ event: string; visitor: string; n: number }>();
+    return r.results;
+  }
+
+  beforeEach(async () => {
+    await seed('dem-xem', 'active');
+    await prodEnv.DB.prepare('DELETE FROM event_hits').run();
+  });
+
+  it('ghi lượt xem hợp lệ, cùng khách cộng dồn n', async () => {
+    expect((await send('dem-xem.hyvui.com', ev('invitation_view'))).status).toBe(204);
+    await send('dem-xem.hyvui.com', ev('invitation_view'));
+    await send('dem-xem.hyvui.com', ev('map_click'));
+    const rows = await hits();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r.event === 'invitation_view')?.n).toBe(2);
+    expect(rows[0]!.visitor).toMatch(/^[0-9a-f]{32}$/);
+    expect(rows[0]!.visitor).not.toContain('203.0.113.7');
+  });
+
+  it('khách khác (IP khác) là một dòng riêng', async () => {
+    await send('dem-xem.hyvui.com', ev('invitation_view'));
+    await send('dem-xem.hyvui.com', ev('invitation_view'), { 'CF-Connecting-IP': '198.51.100.2' });
+    expect(await hits()).toHaveLength(2);
+  });
+
+  it('chặn trần số lần mỗi khách mỗi ngày', async () => {
+    for (let i = 0; i < 25; i++) await send('dem-xem.hyvui.com', ev('invitation_view'));
+    expect((await hits())[0]!.n).toBe(20);
+  });
+
+  it.each([
+    ['sự kiện lạ', ev('hack')],
+    ['mã thiệp trong body khác Host', ev('invitation_view', 'lan-minh')],
+    ['JSON hỏng', '{"e":'],
+    ['body rỗng', ''],
+    ['body quá lớn', JSON.stringify({ e: 'invitation_view', c: 'dem-xem', p: { x: 'a'.repeat(3000) } })],
+  ])('bỏ qua %s (vẫn 204)', async (_, body) => {
+    expect((await send('dem-xem.hyvui.com', body)).status).toBe(204);
+    expect(await hits()).toHaveLength(0);
+  });
+
+  it.each([
+    ['bot', 'Mozilla/5.0 (compatible; Googlebot/2.1)'],
+    ['crawler Facebook', 'facebookexternalhit/1.1'],
+    ['curl', 'curl/8.4.0'],
+    ['rỗng', ''],
+  ])('bỏ qua User-Agent %s', async (_, ua) => {
+    await send('dem-xem.hyvui.com', ev('invitation_view'), { 'User-Agent': ua });
+    expect(await hits()).toHaveLength(0);
+  });
+
+  it('không đếm cho thiệp hết hạn / bản nháp', async () => {
+    await send('qua-han.hyvui.com', ev('invitation_view', 'qua-han'));
+    await send('ban-nhap.hyvui.com', ev('invitation_view', 'ban-nhap'));
+    expect(await hits('qua-han')).toHaveLength(0);
+    expect(await hits('ban-nhap')).toHaveLength(0);
+  });
+});

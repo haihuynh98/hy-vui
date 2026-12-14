@@ -13,6 +13,8 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TURNSTILE_SECRET: '1x0000000000000000000000000000000AA',
             OTP_PEPPER: 'test-pepper',
+            // Production gửi OTP qua Resend; test in OTP ra log để đọc lại.
+            OTP_DELIVERY: 'log',
           },
         },
       }),

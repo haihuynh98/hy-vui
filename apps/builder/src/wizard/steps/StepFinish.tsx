@@ -10,6 +10,7 @@ import { Alert, Field } from '../../components/ui';
 import { useWizard } from '../context';
 import { humanizeValidationError, STEPS, toDraftPayload, toPreviewData, type StepIndex } from '../state';
 import { useUploads } from '../uploads';
+import { trackBuilder } from '../../lib/analytics';
 
 /** Kiểm tra trước ở client bằng chính validator của server (trường hệ thống điền tạm). */
 function clientErrors(data: ReturnType<typeof toDraftPayload>, code: string) {
@@ -83,6 +84,7 @@ export function StepFinish({
       const a = await ensureDraft();
       const token = await getTurnstile();
       await api.sendOtp(a, e, token);
+      trackBuilder('otp_send');
       setOtpSentTo(e);
       setOtp('');
       setCooldown(60);
@@ -101,6 +103,7 @@ export function StepFinish({
     try {
       const a = await ensureDraft();
       await api.verifyOtp(a, otpSentTo, code);
+      trackBuilder('otp_verified');
       setVerifiedEmail(otpSentTo);
       setEmail(otpSentTo);
       setInfo('');
@@ -145,6 +148,7 @@ export function StepFinish({
       }
       const token = await getTurnstile();
       const st = await api.publish(a, 'free', token);
+      trackBuilder('invitation_publish', { plan: 'free' });
       onPublished(st);
     } catch (x) {
       setErr(apiErrorList(x));

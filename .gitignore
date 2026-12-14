@@ -18,3 +18,6 @@ scripts/demo/*/images/
 
 # Font Google tải về cho ảnh OG (script Node)
 .cache/
+
+# Video marketing đã render (nặng, tạo lại được từ script)
+marketing/**/*.mp4

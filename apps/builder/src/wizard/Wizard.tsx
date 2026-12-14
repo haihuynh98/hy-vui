@@ -18,6 +18,7 @@ import { StepMedia } from './steps/StepMedia';
 import { StepGift } from './steps/StepGift';
 import { StepThanks } from './steps/StepThanks';
 import { StepFinish } from './steps/StepFinish';
+import { trackBuilder } from '../lib/analytics';
 
 type SaveState =
   | { status: 'idle' }
@@ -61,6 +62,7 @@ export function Wizard({ initial, initialAuth, initialDraft, resumable, onPublis
           saveDraftAuth(a);
           authRef.current = a;
           setAuth(a);
+          trackBuilder('draft_create', { template: stateRef.current.data.template });
           setShowLink(true);
           setResume(null);
           setDraftError(null);

@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cors } from 'hono/cors';
-import { VIETQR_BANKS, isValidInvitationCode, validateInvitationData } from '@wedding/shared';
+import { TRACK_EVENTS, VIETQR_BANKS, isValidInvitationCode, validateInvitationData, vnDay } from '@wedding/shared';
 import { listTemplates } from '@wedding/templates';
 import { buildInvitation } from './build';
 import {
@@ -477,6 +477,45 @@ app.post('/drafts/:code/publish', async (c) => {
     if (wait) await wait;
   }
   return c.json({ status: 'building' });
+});
+
+/** Số ngày gần nhất trả về trong biểu đồ lượt xem. */
+export const STATS_DAYS = 30;
+
+// GET /drafts/:code/stats – lượt xem / sự kiện của thiệp cho chủ thiệp (bộ đếm `event_hits`).
+// `visitors` = tổng khách khác nhau theo từng ngày (khoá khách đổi mỗi ngày nên không gộp được qua ngày).
+app.get('/drafts/:code/stats', async (c) => {
+  const row = await loadDraft(c);
+  const totals = await c.env.DB.prepare(
+    'SELECT event, SUM(n) AS count, COUNT(*) AS visitors FROM event_hits WHERE code = ?1 GROUP BY event',
+  )
+    .bind(row.code)
+    .all<{ event: string; count: number; visitors: number }>();
+  const since = vnDay(Date.now() - (STATS_DAYS - 1) * 86400_000);
+  const daily = await c.env.DB.prepare(
+    `SELECT day, SUM(n) AS views, COUNT(*) AS visitors FROM event_hits
+     WHERE code = ?1 AND event = 'invitation_view' AND day >= ?2 GROUP BY day ORDER BY day`,
+  )
+    .bind(row.code, since)
+    .all<{ day: string; views: number; visitors: number }>();
+
+  const events: Record<string, { count: number; visitors: number }> = {};
+  for (const e of TRACK_EVENTS) events[e] = { count: 0, visitors: 0 };
+  for (const r of totals.results) {
+    if (r.event in events) events[r.event] = { count: r.count, visitors: r.visitors };
+  }
+  return c.json(
+    {
+      views: events.invitation_view!.count,
+      visitors: events.invitation_view!.visitors,
+      opens: events.invitation_open!.count,
+      events,
+      daily: daily.results,
+      updatedAt: new Date().toISOString(),
+    },
+    200,
+    { 'Cache-Control': 'no-store' },
+  );
 });
 
 // GET /drafts/:code/status

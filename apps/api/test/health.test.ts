@@ -32,6 +32,7 @@ describe('endpoint công khai', () => {
   it('cấu hình wrangler.jsonc', () => {
     expect(testEnv.ROOT_DOMAIN).toBe('hyvui.com');
     expect(testEnv.BUILDER_ORIGIN).toBe('https://hyvui.com');
+    // wrangler.jsonc đặt 'resend'; vitest.config.ts ghi đè thành 'log'.
     expect(testEnv.OTP_DELIVERY).toBe('log');
     expect(testEnv.BUILD_QUEUE).toBeDefined();
   });

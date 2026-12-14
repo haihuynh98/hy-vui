@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { buildIcs, invitationIcsEvent, parseHost, parseReservedList } from '@wedding/shared';
 import type { Env } from './env';
+import { MAX_EVENT_BYTES, recordEvent } from './events';
 import { buildingPage, expiredPage, homePage, notFoundPage } from './pages';
 
 type AppEnv = { Bindings: Env };
@@ -238,9 +239,31 @@ app.all('*', async (c, next) => {
   return next();
 });
 
-/** Beacon tracking của template (`navigator.sendBeacon('/__ev')`). Bộ đếm làm ở giai đoạn 3. */
-app.post('/__ev', (c) => {
-  if (matchHost(c).kind !== 'invitation') return renderNotFound(c);
+/** Beacon tracking của template (`navigator.sendBeacon('/__ev')`) → bộ đếm `event_hits`. */
+app.post('/__ev', async (c) => {
+  const match = matchHost(c);
+  if (match.kind !== 'invitation') return renderNotFound(c);
+  const len = Number(c.req.header('Content-Length') ?? '0');
+  if (len > MAX_EVENT_BYTES) return c.body(null, 204);
+  const body = await c.req.text();
+  const task = (async () => {
+    try {
+      await recordEvent(c.env, {
+        code: match.code,
+        body,
+        ip: c.req.header('CF-Connecting-IP') ?? '',
+        ua: c.req.header('User-Agent'),
+      });
+    } catch (err) {
+      console.error('event_record_failed', err);
+    }
+  })();
+  try {
+    c.executionCtx.waitUntil(task);
+  } catch {
+    // Không có ExecutionContext (app.request trong test) → chờ luôn.
+    await task;
+  }
   return c.body(null, 204);
 });
 

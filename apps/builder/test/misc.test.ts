@@ -54,3 +54,13 @@ describe('UploadQueue', () => {
     expect(q.snapshot()).toHaveLength(0);
   });
 });
+
+describe('analytics', () => {
+  it('sanitizePath che mã thiệp trong link sửa', async () => {
+    const { sanitizePath } = await import('../src/lib/analytics');
+    expect(sanitizePath('/edit/lan-minh')).toBe('/edit/:code');
+    expect(sanitizePath('/edit/lan-minh/xem')).toBe('/edit/:code/xem');
+    expect(sanitizePath('/tao')).toBe('/tao');
+    expect(sanitizePath('/')).toBe('/');
+  });
+});

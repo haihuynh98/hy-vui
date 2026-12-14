@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* Feed post 1080x1350 (4:5). Open as post.html#p03 etc. */
+  html,body{margin:0;width:1080px;height:1350px;overflow:hidden}
+  body{font-family:'Be Vietnam Pro',sans-serif;color:#3b1714;position:relative;
+    background:linear-gradient(160deg,#fbf3e6 0%,#f7ead0 60%,#efd9b5 100%)}
+  body.red{background:radial-gradient(circle at 50% 35%,#a3383a 0%,#8E2C2A 50%,#6e1f1f 100%);color:#F4E4C1}
+  .wm{position:absolute;right:-60px;bottom:-90px;font-family:'Noto Serif TC',serif;font-weight:700;font-size:640px;
+    line-height:1;color:rgba(142,44,42,.06)}
+  body.red .wm{color:rgba(244,228,193,.07)}
+  .wrap{position:absolute;inset:90px 90px 150px}
+  .kicker{font-size:26px;letter-spacing:8px;font-weight:600;color:#9a2f2b}
+  body.red .kicker{color:#e9c98f}
+  h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:112px;line-height:1;margin:18px 0 18px;color:#8E2C2A}
+  body.red h1{color:#F4E4C1}
+  h1 i{font-style:italic;font-weight:500}
+  .lead{font-size:34px;line-height:1.45;margin:0 0 40px;color:#5a2a22}
+  body.red .lead{color:#f1dcc0}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+  li{display:flex;gap:22px;align-items:center;background:#fffaf2;border:2px solid #e8d2a8;border-radius:22px;
+    padding:25px 30px;font-size:34px;line-height:1.3;color:#3b1714}
+  body.red li{background:rgba(255,250,242,.08);border-color:rgba(244,228,193,.3);color:#F4E4C1}
+  li b{font-weight:700}
+  .n{flex:0 0 58px;height:58px;border-radius:50%;background:#8E2C2A;color:#F4E4C1;display:flex;align-items:center;
+    justify-content:center;font-weight:700;font-size:28px}
+  body.red .n{background:#F4E4C1;color:#8E2C2A}
+  .ic{flex:0 0 58px;font-size:42px;text-align:center}
+  .foot{position:absolute;left:90px;right:90px;bottom:60px;display:flex;justify-content:space-between;align-items:center}
+  .brand{display:flex;align-items:center;gap:16px;font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:600;color:#8E2C2A}
+  body.red .brand{color:#F4E4C1}
+  .logo{width:64px;height:64px;border-radius:16px;background:#8E2C2A;color:#F4E4C1;display:flex;align-items:center;
+    justify-content:center;font-family:'Noto Serif TC',serif;font-size:38px}
+  body.red .logo{background:#F4E4C1;color:#8E2C2A}
+  .url{background:#8E2C2A;color:#F4E4C1;font-weight:600;font-size:30px;padding:14px 30px;border-radius:14px;letter-spacing:1px}
+  body.red .url{background:#F4E4C1;color:#8E2C2A}
+  /* p08 grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:20px}
+  .card{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 24px rgba(59,23,20,.18);background:#fff}
+  .card img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover}
+  .card .cap{padding:20px 22px;font-size:32px;font-weight:600;color:#3b1714;display:flex;gap:12px;align-items:center}
+  .card .badge{width:46px;height:46px;border-radius:50%;background:#8E2C2A;color:#F4E4C1;display:flex;align-items:center;justify-content:center;font-size:24px}
+  .big{font-family:'Be Vietnam Pro',sans-serif;font-size:200px;font-weight:700;letter-spacing:-6px;line-height:.9;color:#F4E4C1;margin:10px 0 0}
+  .big small{font-size:64px;font-weight:500;letter-spacing:0}
+</style></head><body>
+<div class="wm">囍</div>
+<div class="wrap" id="w"></div>
+<div class="foot"><div class="brand"><span class="logo">囍</span>Hỷ Vui</div><div class="url">hyvui.com</div></div>
+<script>
+const P = {
+  p03: {k:'MÙA CƯỚI CUỐI NĂM', h:'Checklist <i>gửi thiệp</i>', lead:'Lưu lại kẻo quên nha!', ic:true, items:[
+    ['📮','Gửi thiệp trước <b>2–3 tuần</b>'],['⏰','Ghi rõ <b>giờ đón khách</b> & khai tiệc'],
+    ['🗺️','Kèm <b>bản đồ chỉ đường</b>'],['🌙','Ghi cả <b>ngày âm lịch</b>'],
+    ['💝','Chuẩn bị <b>QR mừng cưới</b>'],['🔔','Nhắc lại <b>1–2 ngày</b> trước tiệc']]},
+  p04: {k:'NGHỈ TRƯA LÀ XONG', h:'Thiệp cưới <i>5 phút</i>', lead:'6 bước, không cần biết thiết kế.', items:[
+    'Chọn <b>mẫu thiệp</b>','Thông tin <b>cô dâu & chú rể</b>','Thêm <b>sự kiện & địa điểm</b>',
+    'Tải <b>hình ảnh</b> lên','Thêm <b>hộp mừng cưới</b>','Viết <b>lời cảm ơn</b>, chọn nhạc']},
+  p06: {red:true, k:'KHÁCH Ở XA VẪN MỪNG ĐƯỢC', h:'QR mừng cưới<br><i>an toàn</i>', lead:'Lịch sự, tiện lợi, không lo bị tráo mã.', ic:true, items:[
+    ['🔒','QR tạo từ <b>số tài khoản bạn nhập</b>'],['🚫','Không cho tải ảnh QR lên'],
+    ['📋','Sao chép số tài khoản <b>một chạm</b>'],['🎁','Tách riêng <b>nhà trai · nhà gái</b>'],['🙈','Ẩn sau nút <b>"Nhấn để mở"</b>']]},
+  p07: {k:'CHU ĐÁO TỪNG CHI TIẾT', h:'Thiệp cưới <i>có tâm</i>', lead:'Nghĩ cho khách như cô dâu chú rể vậy đó.', ic:true, items:[
+    ['🗺️','Một chạm <b>chỉ đường</b> tới tiệc'],['📅','Một chạm <b>thêm vào lịch</b>'],
+    ['🌙','Kèm <b>ngày âm lịch</b>'],['🔠','Nút <b>Chữ lớn</b> cho ông bà'],
+    ['⏳','<b>Đếm ngược</b> tới ngày vui'],['🎵','Nhạc phát khi khách <b>mở thiệp</b>']]},
+  p08: {k:'MINI GAME TỐI THỨ SÁU', h:'Bạn chọn <i>mẫu số mấy?</i>', lead:'Comment số + tag người ấy nhé 👇', grid:[
+    ['og/ruou-vang--vang-do.jpg','Rượu vang'],['og/dem-sao--xanh-dem.jpg','Đêm sao'],
+    ['og/hoa-pastel--hong-xo-thom.jpg','Hoa pastel'],['og/bao-hy--muc-do.jpg','Báo hỷ']]},
+  p10: {red:true, k:'THIỆP CƯỚI ONLINE', h:'Gửi thiệp bằng<br><i>một đường link</i>', big:true, ic:true, items:[
+    ['🎨','<b>11 mẫu</b>, đẹp trên mọi điện thoại'],['🎵','Nhạc · album · bản đồ · lịch'],['💝','QR mừng cưới an toàn']]},
+};
+const id = location.hash.slice(1) || 'p03', d = P[id];
+if (d.red) document.body.classList.add('red');
+let h = `<div class="kicker">${d.k}</div><h1>${d.h}</h1>`;
+if (d.big) h += `<div class="big">0đ<small> / 10 ngày</small></div><p class="lead" style="margin-top:18px">Miễn phí, khỏi cài app.</p>`;
+else h += `<p class="lead">${d.lead}</p>`;
+if (d.items) h += '<ul>' + d.items.map((it, i) => d.ic
+  ? `<li><span class="ic">${it[0]}</span><span>${it[1]}</span></li>`
+  : `<li><span class="n">${i + 1}</span><span>${it}</span></li>`).join('') + '</ul>';
+if (d.grid) h += '<div class="grid">' + d.grid.map((g, i) =>
+  `<div class="card"><img src="${g[0]}"><div class="cap"><span class="badge">${i + 1}</span>${g[1]}</div></div>`).join('') + '</div>';
+document.getElementById('w').innerHTML = h;
+</script>
+</body></html>

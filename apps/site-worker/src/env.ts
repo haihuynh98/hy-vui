@@ -23,7 +23,9 @@ export interface Env {
   LEGACY_BUILDER_LABEL?: string;
   /** Origin của builder (link "Tạo thiệp" trên trang hết hạn, frame-ancestors). */
   BUILDER_ORIGIN?: string;
-  /** D1 – metadata thiệp (bảng `invitations`). */
+  /** Secret (tuỳ chọn): muối cho khoá khách ẩn danh của bộ đếm. Không có → dùng ROOT_DOMAIN. */
+  VISITOR_SALT?: string;
+  /** D1 – metadata thiệp (bảng `invitations`, `event_hits`). */
   DB: D1Database;
   /** R2 – HTML đã build (`sites/<mã>/index.html`), ảnh, nhạc (`media/<mã>/…`). */
   BUCKET: R2Bucket;
