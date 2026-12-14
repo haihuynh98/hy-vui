@@ -1,6 +1,6 @@
 import { useWizard } from '../context';
 
-/** Ảnh chụp sẵn màn mở thiệp của từng mẫu – sinh bằng scripts/gen-template-thumbs.mjs. */
+/** Ảnh chụp sẵn phần đầu thiệp (sau khi mở) của từng mẫu – sinh bằng scripts/gen-template-thumbs.mjs. */
 export const templateThumb = (id: string) => `/template-thumbs/${id}.webp`;
 
 export function StepTemplate() {
@@ -27,7 +27,7 @@ export function StepTemplate() {
                   src={templateThumb(t.id)}
                   alt=""
                   width={240}
-                  height={400}
+                  height={480}
                   loading="lazy"
                   decoding="async"
                   onError={(e) => (e.currentTarget.style.visibility = 'hidden')}

@@ -1040,8 +1040,8 @@ select.input {
 }
 .choice-art {
   flex: none;
-  width: 84px;
-  aspect-ratio: 3 / 5;
+  width: 80px;
+  aspect-ratio: 1 / 2;
   align-self: center;
   border-radius: 10px;
   overflow: hidden;
