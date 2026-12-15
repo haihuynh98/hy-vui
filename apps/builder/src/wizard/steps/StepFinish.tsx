@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { validateInvitationData } from '@wedding/shared';
+import { suggestCustomSubdomains, validateInvitationData } from '@wedding/shared';
 import { OG_HEIGHT, OG_WIDTH } from '@wedding/templates';
 import { ApiError, mediaNameFromUrl, withRetry, type DraftAuth, type StatusResponse } from '../../lib/api';
 import { ogFileName, renderOgJpeg } from '../../lib/og';
@@ -11,6 +11,15 @@ import { useWizard } from '../context';
 import { humanizeValidationError, STEPS, toDraftPayload, toPreviewData, type StepIndex } from '../state';
 import { useUploads } from '../uploads';
 import { trackBuilder } from '../../lib/analytics';
+import { SITE_DOMAIN } from '../../lib/env';
+import { SubdomainPicker } from '../SubdomainPicker';
+
+/**
+ * Gói trả phí đã mở bán chưa (cần thanh toán VietQR + SePay – giai đoạn 2). Khi bật: thẻ "Trả phí"
+ * chọn được và hiện ô đặt tên miền theo tên cô dâu chú rể (`SubdomainPicker`); nhớ gửi tên miền
+ * kèm `publish` và bật `CUSTOM_SUBDOMAIN_SELLABLE` ở API.
+ */
+const PAID_PLAN_OPEN = false;
 
 /** Kiểm tra trước ở client bằng chính validator của server (trường hệ thống điền tạm). */
 function clientErrors(data: ReturnType<typeof toDraftPayload>, code: string) {
@@ -53,6 +62,13 @@ export function StepFinish({
   const getTurnstile = useTurnstile();
   const uploads = useUploads();
   const uploading = uploads.some((x) => x.status === 'queued' || x.status === 'compressing' || x.status === 'uploading');
+
+  const subdomainExample = useMemo(
+    () => suggestCustomSubdomains(state.data.couple)[0] ?? 'minh-lan',
+    [state.data.couple],
+  );
+  const [plan, setPlan] = useState<'free' | 'paid'>('free');
+  const [, setSubdomain] = useState<string | null>(null);
 
   const issues = useMemo(() => clientErrors(toDraftPayload(state.data), auth?.code ?? ''), [state.data, auth?.code]);
 
@@ -187,8 +203,8 @@ export function StepFinish({
       <section className="card">
         <h2 className="card-title">1. Chọn gói</h2>
         <div className="plan-pick" role="radiogroup" aria-label="Gói">
-          <label className="radio-card is-active">
-            <input type="radio" name="plan" checked readOnly />
+          <label className={`radio-card${plan === 'free' ? ' is-active' : ''}`}>
+            <input type="radio" name="plan" checked={plan === 'free'} onChange={() => setPlan('free')} />
             <span>
               <span className="block">
                 <b>Miễn phí</b> · 10 ngày
@@ -196,16 +212,28 @@ export function StepFinish({
               <span className="muted small">Đầy đủ tính năng, có hiển thị quảng cáo.</span>
             </span>
           </label>
-          <label className="radio-card is-disabled">
-            <input type="radio" name="plan" disabled />
+          <label className={`radio-card${PAID_PLAN_OPEN ? (plan === 'paid' ? ' is-active' : '') : ' is-disabled'}`}>
+            <input
+              type="radio"
+              name="plan"
+              disabled={!PAID_PLAN_OPEN}
+              checked={plan === 'paid'}
+              onChange={() => setPlan('paid')}
+            />
             <span>
               <span className="block">
-                <b>Trả phí</b> · 1.000 đ/ngày <span className="badge">Sắp có</span>
+                <b>Trả phí</b> · 1.000 đ/ngày {PAID_PLAN_OPEN ? null : <span className="badge">Sắp có</span>}
               </span>
-              <span className="muted small">Không quảng cáo, chọn số ngày (gợi ý từ 30 ngày).</span>
+              <span className="muted small">
+                Không quảng cáo, chọn số ngày (gợi ý từ 30 ngày). Tên miền theo tên cô dâu chú rể:{' '}
+                <b>{subdomainExample}</b>.{SITE_DOMAIN}
+              </span>
             </span>
           </label>
         </div>
+        {PAID_PLAN_OPEN && plan === 'paid' ? (
+          <SubdomainPicker api={api} auth={auth} onChange={setSubdomain} />
+        ) : null}
       </section>
 
       <section className="card">

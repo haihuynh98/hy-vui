@@ -27,6 +27,24 @@ export interface DraftResponse {
   emailVerified: boolean;
   expiresAt?: string;
   publishedUrl?: string;
+  /** Tên miền đặt theo tên (gói trả phí), ví dụ `minh-lan`. */
+  slug?: string;
+}
+
+/** `GET /drafts/:code/subdomain?name=…` – kiểm tra tên miền đặt theo tên cô dâu chú rể. */
+export interface SubdomainCheckResponse {
+  /** Tên miền thiệp đang dùng (nếu đã gắn). */
+  current?: string;
+  /** Gói trả phí đã mở bán tên miền riêng chưa. */
+  sellable: boolean;
+  /** Gợi ý còn trống, từ tên cô dâu chú rể. */
+  suggestions: string[];
+  /** Tên đã chuẩn hoá (chỉ khi có `name`). */
+  slug?: string;
+  available?: boolean;
+  reason?: 'too_short' | 'too_long' | 'invalid' | 'reserved' | 'taken';
+  message?: string;
+  url?: string;
 }
 
 export interface SaveDraftResponse {
@@ -148,6 +166,7 @@ export interface ApiClient {
   publish(auth: DraftAuth, plan: InvitationPlan, turnstileToken: string): Promise<StatusResponse>;
   status(auth: DraftAuth): Promise<StatusResponse>;
   stats(auth: DraftAuth): Promise<StatsResponse>;
+  checkSubdomain(auth: DraftAuth, name?: string): Promise<SubdomainCheckResponse>;
 }
 
 /** Tên file media theo hợp đồng: `[a-z0-9-]{1,40}\.(webp|avif|jpg|mp3)`. */
@@ -218,6 +237,8 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       request('POST', draftPath(auth, '/publish'), { auth, body: { plan, consent: true }, turnstile: token }),
     status: (auth) => request('GET', draftPath(auth, '/status'), { auth }),
     stats: (auth) => request('GET', draftPath(auth, '/stats'), { auth }),
+    checkSubdomain: (auth, name) =>
+      request('GET', draftPath(auth, `/subdomain${name ? `?name=${encodeURIComponent(name)}` : ''}`), { auth }),
   };
 }
 

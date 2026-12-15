@@ -1,5 +1,14 @@
 # Tiến độ Hỷ Vui (trước đây Song Hỷ) – cập nhật 11/12/2026
 
+## 15/12 – tên miền thiệp theo tên cô dâu chú rể (gói trả phí)
+
+- D1 migration `0003_custom_subdomain.sql`: cột `invitations.slug` (UNIQUE). `code` ngẫu nhiên vẫn là khoá chính (media, link sửa, thống kê); `slug` là subdomain thứ hai trỏ về cùng thiệp, `code` và `slug` không được trùng nhau.
+- `@wedding/shared` `slug.ts`: `slugify` (bỏ dấu, đ → d), `checkCustomSubdomain` (4–32 ký tự, chặn tên dành riêng), `suggestCustomSubdomains` (minh-lan, lan-minh, minhlan, minh-lan-2027, …).
+- API: `GET /drafts/:code/subdomain?name=` (kiểm tra + gợi ý), `POST /admin/subdomain` `{code, subdomain}` (gắn tay, `null` để gỡ, build lại HTML). Link chia sẻ, ảnh OG, file lịch, tin Telegram dùng tên mới.
+- Site-worker: `<slug>.hyvui.com` phục vụ thiệp; `<mã cũ>.hyvui.com/` chuyển 301 về tên mới (media vẫn mở được qua mã cũ).
+- Builder: thẻ "Trả phí" ghi ví dụ tên miền từ tên cặp đôi; ô `SubdomainPicker` làm sẵn nhưng ẩn sau cờ `PAID_PLAN_OPEN = false` (StepFinish) và `CUSTOM_SUBDOMAIN_SELLABLE = false` (API). Khi làm thanh toán GĐ 2: bật cờ, `publish` plan=paid nhận `subdomain` và gọi `claimSlug`.
+- Deploy cần: `npm run db:migrate:remote` (apps/api) TRƯỚC khi deploy api + site-worker.
+
 ## 11/12 – chuyển sang domain riêng hyvui.com, thương hiệu "Hỷ Vui"
 
 | Thành phần | Worker | Địa chỉ mới | Cách gắn |

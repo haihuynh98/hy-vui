@@ -87,6 +87,17 @@ interface InvitationState {
   expires_at: number | null;
 }
 
+/**
+ * Nhãn subdomain → thiệp. Nhãn là `code` ngẫu nhiên hoặc tên miền đặt riêng `slug` (gói trả phí).
+ * Không có thiệp nào → trả nguyên nhãn làm `code` (các bước sau sẽ trả 404).
+ */
+async function resolveLabel(env: Env, label: string): Promise<{ code: string; slug: string | null }> {
+  const row = await env.DB.prepare('SELECT code, slug FROM invitations WHERE code = ?1 OR slug = ?1 LIMIT 1')
+    .bind(label)
+    .first<{ code: string; slug: string | null }>();
+  return row ?? { code: label, slug: null };
+}
+
 /** Trạng thái hiệu lực của thiệp: `active` đã quá `expires_at` → `expired`. */
 async function lookup(env: Env, code: string): Promise<string | null> {
   const row = await env.DB.prepare('SELECT status, expires_at FROM invitations WHERE code = ?1')
@@ -121,9 +132,9 @@ async function serveInvitation(c: Ctx, code: string): Promise<Response> {
  * bằng ứng dụng Lịch). Chỉ cho thiệp đang hiệu lực; sự kiện ẩn nút → 404.
  */
 async function serveIcs(c: Ctx, code: string, eventId: string): Promise<Response> {
-  const row = await c.env.DB.prepare('SELECT status, expires_at, data_json FROM invitations WHERE code = ?1')
+  const row = await c.env.DB.prepare('SELECT status, expires_at, data_json, slug FROM invitations WHERE code = ?1')
     .bind(code)
-    .first<{ status: string; expires_at: number | null; data_json: string }>();
+    .first<{ status: string; expires_at: number | null; data_json: string; slug: string | null }>();
   if (!row || row.status !== 'active' || (row.expires_at !== null && row.expires_at <= Date.now())) {
     return renderNotFound(c);
   }
@@ -133,7 +144,7 @@ async function serveIcs(c: Ctx, code: string, eventId: string): Promise<Response
   } catch {
     return renderNotFound(c);
   }
-  const ev = invitationIcsEvent(data as Parameters<typeof invitationIcsEvent>[0], code, eventId, `https://${code}.${c.env.ROOT_DOMAIN}`);
+  const ev = invitationIcsEvent(data as Parameters<typeof invitationIcsEvent>[0], code, eventId, `https://${row.slug || code}.${c.env.ROOT_DOMAIN}`);
   if (!ev) return renderNotFound(c);
   return c.body(buildIcs(ev), 200, {
     'Content-Type': 'text/calendar; charset=utf-8',
@@ -249,7 +260,7 @@ app.post('/__ev', async (c) => {
   const task = (async () => {
     try {
       await recordEvent(c.env, {
-        code: match.code,
+        code: (await resolveLabel(c.env, match.code)).code,
         body,
         ip: c.req.header('CF-Connecting-IP') ?? '',
         ua: c.req.header('User-Agent'),
@@ -286,11 +297,18 @@ app.get('*', async (c) => {
 
   switch (match.kind) {
     case 'invitation': {
-      if (path === '/') return serveInvitation(c, match.code);
+      const { code, slug } = await resolveLabel(c.env, match.code);
+      if (path === '/') {
+        // Thiệp đã có tên miền đặt riêng: link mã ngẫu nhiên cũ chuyển về tên mới.
+        if (slug && match.code !== slug) {
+          return c.redirect(`https://${slug}.${c.env.ROOT_DOMAIN}/${new URL(c.req.url).search}`, 301);
+        }
+        return serveInvitation(c, code);
+      }
       const media = /^\/media\/([^/]+)\/([^/]+)$/.exec(path);
-      if (media) return serveMedia(c, match.code, media[1]!, media[2]!);
+      if (media) return serveMedia(c, code, media[1]!, media[2]!);
       const cal = /^\/cal\/([a-z0-9-]{1,40})\.ics$/.exec(path);
-      if (cal) return serveIcs(c, match.code, cal[1]!);
+      if (cal) return serveIcs(c, code, cal[1]!);
       return renderNotFound(c);
     }
 

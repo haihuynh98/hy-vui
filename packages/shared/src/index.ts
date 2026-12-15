@@ -5,3 +5,4 @@ export * from './banks';
 export * from './lunar';
 export * from './ics';
 export * from './tracking';
+export * from './slug';

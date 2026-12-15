@@ -18,6 +18,8 @@ export interface InvitationRow {
   published_at: number | null;
   expires_at: number | null;
   build_error: string | null;
+  /** Tên miền đặt riêng (gói trả phí), ví dụ `minh-lan`; null = chỉ dùng `code`. */
+  slug: string | null;
 }
 
 /** Gói free sống 10 ngày. */
@@ -44,6 +46,47 @@ export function stripSystemFields(data: Record<string, unknown>): Record<string,
  * bất kể client gửi gì. Khi mở bán: chỉ bật khi đơn hàng đã thanh toán có tuỳ chọn này.
  */
 export const GUEST_NAMES_SELLABLE = false;
+
+/**
+ * Tên miền đặt theo tên cô dâu chú rể là quyền lợi gói TRẢ PHÍ. Gói trả phí chưa mở (chưa có
+ * thanh toán) nên chủ thiệp chưa tự đặt được qua `publish`; quản trị gắn tay được qua
+ * `POST /admin/subdomain`. Khi mở bán: `publish` với `plan: 'paid'` gọi `claimSlug` rồi chờ thanh toán.
+ */
+export const CUSTOM_SUBDOMAIN_SELLABLE = false;
+
+export type ClaimSlugResult = { ok: true } | { ok: false; reason: 'taken' | 'not_found' };
+
+/**
+ * Gắn `slug` cho thiệp `code` (đã chuẩn hoá + kiểm tra bằng `checkCustomSubdomain`).
+ * Nguyên tử: chỉ gắn khi không có thiệp nào khác dùng tên này làm `code`; trùng `slug`
+ * thiệp khác bị chỉ mục UNIQUE chặn. Gắn lại đúng tên đang có → ok.
+ */
+export async function claimSlug(db: D1Database, code: string, slug: string, now = Date.now()): Promise<ClaimSlugResult> {
+  try {
+    const res = await db
+      .prepare(
+        `UPDATE invitations SET slug = ?2, updated_at = ?3
+          WHERE code = ?1 AND NOT EXISTS (SELECT 1 FROM invitations WHERE code = ?2 AND code != ?1)`,
+      )
+      .bind(code, slug, now)
+      .run();
+    if (res.meta.changes === 1) return { ok: true };
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e))) return { ok: false, reason: 'taken' };
+    throw e;
+  }
+  const exists = await db.prepare('SELECT 1 AS x FROM invitations WHERE code = ?1').bind(code).first();
+  return { ok: false, reason: exists ? 'taken' : 'not_found' };
+}
+
+/** Tên `label` đã bị một thiệp KHÁC `code` dùng (làm code hoặc slug) chưa. */
+export async function isSubdomainTaken(db: D1Database, label: string, code: string): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 AS x FROM invitations WHERE (code = ?1 OR slug = ?1) AND code != ?2 LIMIT 1')
+    .bind(label, code)
+    .first();
+  return row !== null;
+}
 
 /** Ghép dữ liệu người dùng với trường hệ thống (ghi đè mọi giá trị client gửi). */
 export function buildSystemData(
@@ -124,8 +167,8 @@ export function effectiveStatus(row: Pick<InvitationRow, 'status' | 'expires_at'
   return row.status;
 }
 
-export function publishedUrl(env: Env, code: string): string {
-  return `https://${code}.${env.ROOT_DOMAIN}`;
+export function publishedUrl(env: Env, code: string, slug?: string | null): string {
+  return `https://${slug || code}.${env.ROOT_DOMAIN}`;
 }
 
 export function isEditable(status: string): boolean {
