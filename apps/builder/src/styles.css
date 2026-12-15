@@ -1709,3 +1709,47 @@ select.input {
     height: calc(100vh - 210px) !important;
   }
 }
+
+/* ---------- Tên miền thiệp theo tên (gói trả phí) ---------- */
+.subdomain-picker {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+.subdomain-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.subdomain-input .input {
+  flex: 1;
+  min-width: 0;
+}
+.subdomain-status {
+  margin: 0;
+  font-size: 13px;
+}
+.subdomain-status.is-ok {
+  color: var(--ok);
+}
+.subdomain-status.is-err {
+  color: var(--err);
+}
+.subdomain-status.is-muted {
+  color: var(--ink-2);
+}
+.subdomain-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.subdomain-sugs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.subdomain-sug {
+  white-space: nowrap;
+}

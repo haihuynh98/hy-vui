@@ -18,6 +18,7 @@ export const RATE = {
   publishPerIpDay: { limit: 10, windowSec: 86400 },
   uploadPerIpHour: { limit: 300, windowSec: 3600 },
   savePerIpHour: { limit: 1200, windowSec: 3600 },
+  subdomainCheckPerIpHour: { limit: 300, windowSec: 3600 },
 } satisfies Record<string, RateRule>;
 
 /**

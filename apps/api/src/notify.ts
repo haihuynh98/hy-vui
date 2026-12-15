@@ -51,6 +51,7 @@ function vnDate(ms: number): string {
 
 export interface PublishedInfo {
   code: string;
+  slug?: string | null;
   plan: string;
   template: string;
   expiresAt: number | null;
@@ -62,7 +63,7 @@ export function publishedMessage(env: Env, p: PublishedInfo): string {
   const groom = shortName(p.data, 'groom');
   const bride = shortName(p.data, 'bride');
   const couple = groom || bride ? `${tgEscape(groom || '?')} &amp; ${tgEscape(bride || '?')}` : '(chưa có tên)';
-  const url = `https://${p.code}.${env.ROOT_DOMAIN}`;
+  const url = `https://${p.slug || p.code}.${env.ROOT_DOMAIN}`;
   return [
     `🎉 <b>Thiệp mới publish</b>: ${couple}`,
     `Mã: <code>${tgEscape(p.code)}</code> · mẫu ${tgEscape(p.template)} · gói ${p.plan === 'paid' ? 'trả phí' : 'miễn phí'}`,
@@ -104,10 +105,10 @@ export async function dailySummary(env: Env, now = Date.now()): Promise<DailySum
     (await env.DB.prepare(sql).bind(...binds).first<{ n: number | null }>())?.n ?? 0;
   const drafts = await one('SELECT COUNT(*) AS n FROM invitations WHERE created_at >= ?1 AND created_at < ?2', start, end);
   const pub = await env.DB.prepare(
-    'SELECT code FROM invitations WHERE published_at >= ?1 AND published_at < ?2 ORDER BY published_at LIMIT 20',
+    'SELECT code, slug FROM invitations WHERE published_at >= ?1 AND published_at < ?2 ORDER BY published_at LIMIT 20',
   )
     .bind(start, end)
-    .all<{ code: string }>();
+    .all<{ code: string; slug: string | null }>();
   const published = await one(
     'SELECT COUNT(*) AS n FROM invitations WHERE published_at >= ?1 AND published_at < ?2',
     start,
@@ -119,7 +120,7 @@ export async function dailySummary(env: Env, now = Date.now()): Promise<DailySum
     `SELECT COUNT(*) AS n FROM invitations WHERE status = 'active' AND (expires_at IS NULL OR expires_at > ?1)`,
     now,
   );
-  return { day, drafts, published, views, visitors, active, newCodes: pub.results.map((r) => r.code) };
+  return { day, drafts, published, views, visitors, active, newCodes: pub.results.map((r) => r.slug || r.code) };
 }
 
 export function summaryMessage(env: Env, s: DailySummary): string {

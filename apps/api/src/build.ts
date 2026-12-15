@@ -1,7 +1,7 @@
 import { validateInvitationData } from '@wedding/shared';
 import { render, UnknownTemplateError } from '@wedding/templates';
 import type { BuildMessage, Env } from './env';
-import { buildSystemData } from './drafts';
+import { buildSystemData, publishedUrl } from './drafts';
 import { notifyPublished } from './notify';
 
 export type BuildResult =
@@ -29,6 +29,7 @@ interface SiteRow {
   plan: 'free' | 'paid';
   data_json: string;
   expires_at: number | null;
+  slug: string | null;
 }
 
 /** Dữ liệu D1 → HTML (ghép trường hệ thống, validate, render). Không ghi gì. */
@@ -43,7 +44,7 @@ export function renderSite(env: Env, row: SiteRow): { ok: true; html: string } |
   const v = validateInvitationData(merged);
   if (!v.ok) return { ok: false, error: v.errors.join('; ') };
   try {
-    return { ok: true, html: render(v.data, { baseUrl: `https://${row.code}.${env.ROOT_DOMAIN}` }) };
+    return { ok: true, html: render(v.data, { baseUrl: publishedUrl(env, row.code, row.slug) }) };
   } catch (e) {
     return { ok: false, error: e instanceof UnknownTemplateError ? e.message : `Lỗi render: ${String(e)}` };
   }
@@ -58,7 +59,7 @@ export function renderSite(env: Env, row: SiteRow): { ok: true; html: string } |
  */
 export async function buildInvitation(env: Env, code: string): Promise<BuildResult> {
   const row = await env.DB.prepare(
-    'SELECT code, status, plan, template, data_json, expires_at, published_at FROM invitations WHERE code = ?1',
+    'SELECT code, slug, status, plan, template, data_json, expires_at, published_at FROM invitations WHERE code = ?1',
   )
     .bind(code)
     .first<SiteRow & { status: string; template: string; published_at: number | null }>();
@@ -88,7 +89,7 @@ export async function buildInvitation(env: Env, code: string): Promise<BuildResu
     } catch {
       // đã parse được trong renderSite – không xảy ra
     }
-    await notifyPublished(env, { code, plan: row.plan, template: row.template, expiresAt: row.expires_at, data });
+    await notifyPublished(env, { code, slug: row.slug, plan: row.plan, template: row.template, expiresAt: row.expires_at, data });
   }
   return { ok: true };
 }
@@ -129,7 +130,7 @@ export type RebuildResult =
  * `dryRun` → chỉ render và báo kích thước, không ghi R2.
  */
 export async function rebuildInvitation(env: Env, code: string, dryRun = false): Promise<RebuildResult> {
-  const row = await env.DB.prepare('SELECT code, status, plan, data_json, expires_at FROM invitations WHERE code = ?1')
+  const row = await env.DB.prepare('SELECT code, slug, status, plan, data_json, expires_at FROM invitations WHERE code = ?1')
     .bind(code)
     .first<SiteRow & { status: string }>();
   if (!row) return { code, ok: false, error: 'not_found' };

@@ -543,3 +543,26 @@ describe('bộ đếm sự kiện POST /__ev', () => {
     expect(await hits('ban-nhap')).toHaveLength(0);
   });
 });
+
+describe('tên miền đặt theo tên (slug)', () => {
+  beforeAll(async () => {
+    await seed('ab12cd3', 'active');
+    await prodEnv.DB.prepare('UPDATE invitations SET slug = ?2 WHERE code = ?1').bind('ab12cd3', 'tuan-mai').run();
+    await prodEnv.BUCKET.put('sites/ab12cd3/index.html', SITE_HTML);
+    await prodEnv.BUCKET.put('media/ab12cd3/hero-ab12.webp', 'RIFF....WEBP');
+  });
+
+  it('slug phục vụ thiệp và media của code', async () => {
+    const res = await request('tuan-mai.hyvui.com');
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('Thiệp Lan Minh');
+    expect((await request('tuan-mai.hyvui.com', '/media/ab12cd3/hero-ab12.webp')).status).toBe(200);
+  });
+
+  it('link mã ngẫu nhiên cũ chuyển 301 về slug, media vẫn mở được', async () => {
+    const res = await request('ab12cd3.hyvui.com', '/?utm=zalo');
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://tuan-mai.hyvui.com/?utm=zalo');
+    expect((await request('ab12cd3.hyvui.com', '/media/ab12cd3/hero-ab12.webp')).status).toBe(200);
+  });
+});

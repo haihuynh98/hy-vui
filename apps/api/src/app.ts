@@ -1,7 +1,15 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cors } from 'hono/cors';
-import { TRACK_EVENTS, VIETQR_BANKS, isValidInvitationCode, validateInvitationData, vnDay } from '@wedding/shared';
+import {
+  TRACK_EVENTS,
+  VIETQR_BANKS,
+  checkCustomSubdomain,
+  isValidInvitationCode,
+  suggestCustomSubdomains,
+  validateInvitationData,
+  vnDay,
+} from '@wedding/shared';
 import { listTemplates } from '@wedding/templates';
 import { buildInvitation, rebuildInvitation } from './build';
 import { dailySummary, sendTelegram, summaryMessage } from './notify';
@@ -10,8 +18,11 @@ import {
   FREE_PLAN_DAYS,
   FREE_QUOTA_WINDOW_MS,
   MAX_DATA_BYTES,
+  CUSTOM_SUBDOMAIN_SELLABLE,
   buildSystemData,
   checkMediaOwnership,
+  claimSlug,
+  isSubdomainTaken,
   effectiveStatus,
   isEditable,
   normalizeEmailForQuota,
@@ -172,9 +183,11 @@ app.post('/drafts', async (c) => {
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = randomCode(7);
     if (!isValidInvitationCode(code)) continue;
+    // Không cấp mã trùng tên miền đặt riêng (`slug`) của thiệp khác.
     const res = await c.env.DB.prepare(
       `INSERT INTO invitations (code, status, plan, template, data_json, edit_token_hash, created_at, updated_at)
-       VALUES (?1, 'draft', 'free', ?2, ?3, ?4, ?5, ?5)
+       SELECT ?1, 'draft', 'free', ?2, ?3, ?4, ?5, ?5
+        WHERE NOT EXISTS (SELECT 1 FROM invitations WHERE slug = ?1)
        ON CONFLICT (code) DO NOTHING`,
     )
       .bind(code, template, JSON.stringify({ template }), tokenHash, now)
@@ -201,11 +214,12 @@ app.get('/drafts/:code', async (c) => {
     code: row.code,
     status,
     plan: row.plan,
+    slug: row.slug ?? undefined,
     data,
     email: row.email_verified_at ? (row.email ?? undefined) : undefined,
     emailVerified: row.email_verified_at !== null,
     expiresAt: iso(row.expires_at),
-    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code) : undefined,
+    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code, row.slug) : undefined,
     buildError: row.status === 'failed' ? (row.build_error ?? undefined) : undefined,
   });
 });
@@ -480,6 +494,34 @@ app.post('/drafts/:code/publish', async (c) => {
   return c.json({ status: 'building' });
 });
 
+// GET /drafts/:code/subdomain?name=Minh Lan – kiểm tra tên miền đặt theo tên (gói trả phí).
+// Trả tên đã chuẩn hoá, còn trống hay không, và gợi ý từ tên cô dâu chú rể trong bản nháp.
+app.get('/drafts/:code/subdomain', async (c) => {
+  await hitRateLimit(c.env.DB, `subdomain:ip:${clientIp(c)}`, RATE.subdomainCheckPerIpHour);
+  const row = await loadDraft(c);
+  let data: { couple?: Parameters<typeof suggestCustomSubdomains>[0] } = {};
+  try {
+    data = JSON.parse(row.data_json) ?? {};
+  } catch {
+    /* bỏ qua */
+  }
+  const candidates = suggestCustomSubdomains(data.couple, 8);
+  const taken = await Promise.all(candidates.map((s) => isSubdomainTaken(c.env.DB, s, row.code)));
+  const suggestions = candidates.filter((_, i) => !taken[i]).slice(0, 5);
+
+  const name = (c.req.query('name') ?? '').slice(0, 100);
+  const base = { current: row.slug ?? undefined, sellable: CUSTOM_SUBDOMAIN_SELLABLE, suggestions };
+  if (!name.trim()) return c.json(base);
+  const chk = checkCustomSubdomain(name);
+  if (!chk.ok) {
+    return c.json({ ...base, slug: chk.slug, available: false, reason: chk.reason, message: chk.message });
+  }
+  if (await isSubdomainTaken(c.env.DB, chk.slug, row.code)) {
+    return c.json({ ...base, slug: chk.slug, available: false, reason: 'taken', message: 'Tên miền này đã có người dùng.' });
+  }
+  return c.json({ ...base, slug: chk.slug, available: true, url: publishedUrl(c.env, row.code, chk.slug) });
+});
+
 /** Số ngày gần nhất trả về trong biểu đồ lượt xem. */
 export const STATS_DAYS = 30;
 
@@ -559,6 +601,34 @@ app.post('/admin/rebuild', async (c) => {
   return c.json({ dryRun, results });
 });
 
+// POST /admin/subdomain – gắn tên miền đặt theo tên cho một thiệp (bán tay khi gói trả phí chưa tự động).
+// Body: `{ "code": "abc1234", "subdomain": "minh-lan" }`; `"subdomain": null` để gỡ. Thiệp đang `active`
+// được build lại ngay để link chia sẻ/ảnh OG dùng tên mới. Mã ngẫu nhiên cũ vẫn mở được (chuyển về tên mới).
+app.post('/admin/subdomain', async (c) => {
+  await requireAdmin(c);
+  const body = await readJson(c, 4 * 1024);
+  const code = typeof body.code === 'string' ? body.code : '';
+  if (!isValidInvitationCode(code)) throw new ApiError(400, 'invalid_body', 'Cần `code` là mã thiệp hợp lệ.');
+  let slug: string | null = null;
+  if (body.subdomain === null) {
+    const res = await c.env.DB.prepare('UPDATE invitations SET slug = NULL, updated_at = ?2 WHERE code = ?1')
+      .bind(code, Date.now())
+      .run();
+    if (res.meta.changes !== 1) throw new ApiError(404, 'not_found', 'Không tìm thấy thiệp.');
+  } else {
+    if (typeof body.subdomain !== 'string') throw new ApiError(400, 'invalid_body', 'Cần `subdomain` (chuỗi) hoặc null.');
+    const chk = checkCustomSubdomain(body.subdomain);
+    if (!chk.ok) throw new ApiError(400, 'invalid_subdomain', chk.message, { slug: chk.slug, reason: chk.reason });
+    const r = await claimSlug(c.env.DB, code, chk.slug);
+    if (!r.ok && r.reason === 'not_found') throw new ApiError(404, 'not_found', 'Không tìm thấy thiệp.');
+    if (!r.ok) throw new ApiError(409, 'subdomain_taken', 'Tên miền này đã có người dùng.', { slug: chk.slug });
+    slug = chk.slug;
+  }
+  const rebuild = await rebuildInvitation(c.env, code);
+  console.log(`[admin] subdomain ${code} → ${slug ?? '(gỡ)'} rebuild=${rebuild.ok ? 'ok' : rebuild.error}`);
+  return c.json({ code, slug, url: publishedUrl(c.env, code, slug), rebuild });
+});
+
 // POST /admin/notify-test – gửi thử tổng kết hôm qua qua Telegram (kiểm tra secret bot).
 app.post('/admin/notify-test', async (c) => {
   await requireAdmin(c);
@@ -575,7 +645,7 @@ app.get('/drafts/:code/status', async (c) => {
   const status = effectiveStatus(row);
   return c.json({
     status,
-    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code) : undefined,
+    publishedUrl: status === 'active' ? publishedUrl(c.env, row.code, row.slug) : undefined,
     expiresAt: iso(row.expires_at),
     error: row.status === 'failed' ? (row.build_error ?? undefined) : undefined,
   });

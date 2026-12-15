@@ -13,7 +13,14 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { isValidInvitationCode, validateInvitationData, VIETQR_BANKS, type InvitationData } from '@wedding/shared';
+import {
+  checkCustomSubdomain,
+  isValidInvitationCode,
+  suggestCustomSubdomains,
+  validateInvitationData,
+  VIETQR_BANKS,
+  type InvitationData,
+} from '@wedding/shared';
 import { listTemplates } from '@wedding/templates';
 
 const PORT = Number(process.env.PORT ?? 8788);
@@ -157,6 +164,18 @@ const server = createServer(async (req, res) => {
         expiresAt: d.expiresAt,
         publishedUrl: d.status === 'active' ? `https://${d.code}.hyvui.com` : undefined,
       });
+    }
+    if (rest === '/subdomain' && method === 'GET') {
+      // Mock: "da-co" coi như đã có người dùng.
+      const base = { sellable: false, suggestions: suggestCustomSubdomains(d.data.couple) };
+      const name = url.searchParams.get('name') ?? '';
+      if (!name.trim()) return send(res, 200, base);
+      const chk = checkCustomSubdomain(name);
+      if (!chk.ok) return send(res, 200, { ...base, slug: chk.slug, available: false, reason: chk.reason, message: chk.message });
+      if (chk.slug === 'da-co') {
+        return send(res, 200, { ...base, slug: chk.slug, available: false, reason: 'taken', message: 'Tên miền này đã có người dùng.' });
+      }
+      return send(res, 200, { ...base, slug: chk.slug, available: true, url: `https://${chk.slug}.hyvui.com` });
     }
     if (rest === '/stats' && method === 'GET') {
       const today = new Date(Date.now() + 7 * 3600_000);
