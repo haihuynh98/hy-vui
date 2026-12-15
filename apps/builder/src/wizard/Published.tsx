@@ -82,10 +82,12 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
         {pollError && <p className="small text-error">Mất kết nối, đang thử lại… ({pollError})</p>}
         {timedOut && (
           <Alert kind="warn">
-            Lâu hơn bình thường. Bạn có thể mở lại link sửa thiệp sau ít phút để xem trạng thái.{' '}
-            <button type="button" className="link-btn" onClick={() => window.location.reload()}>
-              Tải lại
-            </button>
+            <p>
+              Lâu hơn bình thường. Bạn có thể mở lại link sửa thiệp sau ít phút để xem trạng thái.{' '}
+              <button type="button" className="link-btn" onClick={() => window.location.reload()}>
+                Tải lại
+              </button>
+            </p>
           </Alert>
         )}
       </div>
