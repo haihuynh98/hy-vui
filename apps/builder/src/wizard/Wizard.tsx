@@ -265,16 +265,18 @@ export function Wizard({ initial, initialAuth, initialDraft, resumable, onPublis
           <div className="wz-form" ref={formTop}>
             {resume && !auth && (
               <Alert kind="info" onClose={() => setResume(null)}>
-                Bạn có một bản nháp đang làm dở trên máy này (mã <b>{resume.code}</b>).{' '}
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => {
-                    navigate(`/edit/${resume.code}#${resume.editToken}`);
-                  }}
-                >
-                  Mở lại bản nháp
-                </button>
+                <p>
+                  Bạn có một bản nháp đang làm dở trên máy này (mã <b>{resume.code}</b>).{' '}
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      navigate(`/edit/${resume.code}#${resume.editToken}`);
+                    }}
+                  >
+                    Mở lại bản nháp
+                  </button>
+                </p>
               </Alert>
             )}
             {showLink && auth && (
@@ -290,10 +292,12 @@ export function Wizard({ initial, initialAuth, initialDraft, resumable, onPublis
             )}
             {draftError && !auth && (
               <Alert kind="error" onClose={() => setDraftError(null)}>
-                Chưa tạo được bản nháp: {draftError}{' '}
-                <button type="button" className="link-btn" onClick={() => ensureDraft().catch(() => {})}>
-                  Thử lại
-                </button>
+                <p>
+                  Chưa tạo được bản nháp: {draftError}{' '}
+                  <button type="button" className="link-btn" onClick={() => ensureDraft().catch(() => {})}>
+                    Thử lại
+                  </button>
+                </p>
               </Alert>
             )}
 
