@@ -5,6 +5,7 @@ _Slug: `songhy`. Trang chủ: `https://hyvui.com`; thiệp: `https://<mã>.hyvui
 Nền tảng thiệp cưới online: chọn mẫu, nhập thông tin, bấm "Tạo thiệp" → trang thiệp tĩnh tại `<mã-thiệp>.<domain>`.
 Kế hoạch: [`docs/plan.md`](docs/plan.md). Quy ước dự án: [`CLAUDE.md`](CLAUDE.md).
 Hướng dẫn giai đoạn 0 (domain, DNS, deploy): [`docs/phase-0.md`](docs/phase-0.md).
+Deploy tự động khi merge vào `main`: [`docs/deploy.md`](docs/deploy.md).
 
 ## Cấu trúc repo
 

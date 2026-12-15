@@ -1,0 +1,75 @@
+# Tự deploy Hỷ Vui lên Cloudflare mỗi khi có commit vào main (merge PR), không cần máy Mac.
+# Thứ tự: kiểm tra (typecheck + test) → migration D1 remote → songhy-api → songhy-site → songhy-web.
+# Migration chạy trước site-worker vì site-worker đọc thẳng các cột mới trong D1.
+# Cần một secret của repo: CLOUDFLARE_API_TOKEN (xem docs/deploy.md). Account id đã có trong wrangler.jsonc.
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Không cho hai lần deploy chạy chồng nhau; lần sau chờ lần trước xong.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  check:
+    name: Typecheck + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy:
+    name: Deploy Cloudflare
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Kiểm tra secret
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions). Xem docs/deploy.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Migration D1 (songhy-db, remote)
+        working-directory: apps/api
+        run: npx wrangler d1 migrations apply songhy-db --remote
+
+      - name: Deploy API (songhy-api)
+        working-directory: apps/api
+        run: npx wrangler deploy
+
+      - name: Deploy thiệp (songhy-site)
+        working-directory: apps/site-worker
+        run: npx wrangler deploy
+
+      - name: Build + deploy builder (songhy-web)
+        working-directory: apps/builder
+        # Biến VITE_* công khai (API, Turnstile, GA4 G-DG7XG9KFXS) lấy từ apps/builder/.env.production.
+        run: npm run build && npx wrangler deploy
