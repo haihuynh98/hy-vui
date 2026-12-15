@@ -1,4 +1,4 @@
-// Builder Hỷ Vui: Worker chỉ có static assets (SPA). KHÔNG deploy tự động – chạy `npm run deploy:builder` ở root.
+// Builder Hỷ Vui: Worker chỉ có static assets (SPA). Tự deploy khi merge vào main (docs/deploy.md); tay: `npm run deploy:builder`.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "songhy-web",
