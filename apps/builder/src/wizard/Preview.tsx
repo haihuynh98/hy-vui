@@ -27,6 +27,7 @@ export function Preview({ data, code, step }: { data: EditableData; code?: strin
       return render(toPreviewData(debounced, { code, resolveUrl: (u) => displayUrl(u, code) }), {
         preview: true,
         skipCover: true,
+        adPlaceholder: true,
       });
     } catch (e) {
       return `<!doctype html><meta charset="utf-8"><p style="font:14px sans-serif;padding:24px;color:#a33">Không dựng được bản xem trước: ${String(

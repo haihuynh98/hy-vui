@@ -129,3 +129,12 @@ export const SPLIT_CSS = String.raw`
 .sh-split-aside{position:-webkit-sticky;position:sticky;top:0;height:100vh;height:100dvh}
 }
 `;
+
+/** Banner quảng cáo cuối thiệp (gói free) – chỉ nhúng khi trang có banner/khung giữ chỗ. */
+export const AD_CSS =
+  '.sh-ad{margin:48px auto 8px;max-width:728px;text-align:center}' +
+  '.sh-ad-label{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.5}' +
+  '.sh-ad-unit{min-height:100px}' +
+  // Google không có quảng cáo để trả (unfilled) → ẩn cả khối, không để lại ô trống.
+  '.sh-ad:has(ins[data-ad-status="unfilled"]){display:none}' +
+  '.sh-ad-box{padding:40px 12px;border:1px dashed;border-radius:8px;font-size:13px;opacity:.45}';

@@ -73,6 +73,7 @@ export function buildContext(data: InvitationData, manifest: ThemeManifest, opts
     opts: {
       preview,
       skipCover: !!opts.skipCover,
+      adPlaceholder: !!opts.adPlaceholder,
       baseUrl: normalizeBaseUrl(opts.baseUrl),
       platformUrl: normalizeBaseUrl(opts.platformUrl) ?? DEFAULT_PLATFORM_URL,
     },
