@@ -49,7 +49,7 @@ export default function WizardApp({ editCode }: { editCode?: string }) {
       .then((draft) => {
         if (cancelled) return;
         saveDraftAuth(auth);
-        if (draft.status === 'draft' || draft.status === 'failed' || draft.status === 'pending_payment') {
+        if (draft.status === 'draft' || draft.status === 'failed') {
           const data = fromServerData(draft.data);
           setPhase({ kind: 'wizard', initial: { step: 1, data, revision: 0 }, auth, draft });
         } else {

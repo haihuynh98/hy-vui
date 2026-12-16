@@ -27,9 +27,17 @@
     "OTP_DELIVERY": "resend",
     "MAIL_FROM": "Hỷ Vui <no-reply@hyvui.com>",
     // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain hyvui.com (+ songhy.hitechviet.vn cũ).
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook",
+    // Gói trả phí (docs/payments.md). Mở bán: điền tài khoản nhận tiền + đặt secret SEPAY_WEBHOOK_SECRET
+    // rồi đổi PAID_PLAN_OPEN thành "true". Chưa đủ cấu hình → API trả not_implemented / config_error.
+    "PAID_PLAN_OPEN": "false",
+    "PAY_BANK": "",
+    "PAY_ACCOUNT_NUMBER": "",
+    "PAY_ACCOUNT_NAME": "",
+    "PAY_MEMO_PREFIX": ""
   },
-  // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn).
+  // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn),
+  // SEPAY_WEBHOOK_SECRET (HMAC webhook SePay; hoặc SEPAY_API_KEY).
   // Dev: apps/api/.dev.vars (xem .dev.vars.example).
 
   "d1_databases": [

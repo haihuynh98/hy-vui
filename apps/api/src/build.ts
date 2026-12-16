@@ -106,12 +106,17 @@ export async function handleBuildBatch(batch: MessageBatch<BuildMessage>, env: E
       continue;
     }
     try {
-      await buildInvitation(env, code);
+      if (msg.body.rebuild) {
+        const r = await rebuildInvitation(env, code);
+        if (!r.ok) console.error(`[build] build lại ${code} lỗi: ${r.error}`);
+      } else {
+        await buildInvitation(env, code);
+      }
       msg.ack();
     } catch (e) {
       console.error(`[build] ${code} lần ${msg.attempts} lỗi:`, e);
       if (msg.attempts >= BUILD_MAX_ATTEMPTS) {
-        await markFailed(env, code, `Lỗi hệ thống khi build: ${String(e)}`).catch(() => {});
+        if (!msg.body.rebuild) await markFailed(env, code, `Lỗi hệ thống khi build: ${String(e)}`).catch(() => {});
         msg.ack();
       } else {
         msg.retry({ delaySeconds: 5 * msg.attempts });

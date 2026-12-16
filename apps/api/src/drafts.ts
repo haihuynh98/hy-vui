@@ -48,11 +48,10 @@ export function stripSystemFields(data: Record<string, unknown>): Record<string,
 export const GUEST_NAMES_SELLABLE = false;
 
 /**
- * Tên miền đặt theo tên cô dâu chú rể là quyền lợi gói TRẢ PHÍ. Gói trả phí chưa mở (chưa có
- * thanh toán) nên chủ thiệp chưa tự đặt được qua `publish`; quản trị gắn tay được qua
- * `POST /admin/subdomain`. Khi mở bán: `publish` với `plan: 'paid'` gọi `claimSlug` rồi chờ thanh toán.
+ * Tên miền đặt theo tên cô dâu chú rể là quyền lợi gói TRẢ PHÍ: chủ thiệp chọn khi publish
+ * `plan: 'paid'` (mở bán bằng biến `PAID_PLAN_OPEN`, xem src/payments.ts); quản trị gắn tay được qua
+ * `POST /admin/subdomain`.
  */
-export const CUSTOM_SUBDOMAIN_SELLABLE = false;
 
 export type ClaimSlugResult = { ok: true } | { ok: false; reason: 'taken' | 'not_found' };
 

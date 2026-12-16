@@ -1,6 +1,8 @@
 /** Message đẩy vào Queue `songhy-build`. */
 export interface BuildMessage {
   code: string;
+  /** `true` → build lại thiệp đang `active` (gia hạn / nâng cấp gói), không đổi trạng thái. */
+  rebuild?: boolean;
 }
 
 /** Bindings của Worker API (khớp với wrangler.jsonc). */
@@ -18,6 +20,18 @@ export interface Env {
   /** GA4 measurement id của nền tảng, chèn vào thiệp khi build (tuỳ chọn). */
   GA4_MEASUREMENT_ID?: string;
 
+  // Thanh toán gói trả phí (VietQR + SePay webhook) – src/payments.ts
+  /** `true` → mở bán gói trả phí (publish `plan: 'paid'`, gia hạn). Khác → API trả `not_implemented`. */
+  PAID_PLAN_OPEN?: string;
+  /** Ngân hàng nhận tiền cho VietQR: `short_name` / `code` / `bin` theo https://vietqr.app/banks.json, ví dụ `MBBank`. */
+  PAY_BANK?: string;
+  /** Số tài khoản nhận tiền (đã liên kết SePay). Hiện công khai trên QR. */
+  PAY_ACCOUNT_NUMBER?: string;
+  /** Tên chủ tài khoản (không dấu) hiển thị cho khách đối chiếu. */
+  PAY_ACCOUNT_NAME?: string;
+  /** Chuỗi bắt buộc đặt trước mã đơn trong nội dung CK (VietinBank cá nhân cần `SEVQR`). Thường để trống. */
+  PAY_MEMO_PREFIX?: string;
+
   // Secrets
   TURNSTILE_SECRET?: string;
   OTP_PEPPER?: string;
@@ -28,6 +42,10 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   /** Chat nhận tin (id người dùng hoặc nhóm). */
   TELEGRAM_CHAT_ID?: string;
+  /** Secret Key HMAC-SHA256 của webhook SePay (khuyến nghị). */
+  SEPAY_WEBHOOK_SECRET?: string;
+  /** API Key của webhook SePay (`Authorization: Apikey …`) – dùng khi không cấu hình HMAC. */
+  SEPAY_API_KEY?: string;
 
   DB: D1Database;
   BUCKET: R2Bucket;
