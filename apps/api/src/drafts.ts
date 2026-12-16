@@ -31,7 +31,7 @@ export const FREE_QUOTA_WINDOW_MS = 30 * 86400_000;
 export const MAX_DATA_BYTES = 256 * 1024;
 
 /** Trường do server điền / không cho client đặt. */
-const SYSTEM_KEYS = ['invitationCode', 'plan', 'expiresAt', 'ga4MeasurementId', 'adsenseClientId'] as const;
+const SYSTEM_KEYS = ['invitationCode', 'plan', 'expiresAt', 'ga4MeasurementId', 'adsenseClientId', 'adsenseSlotId'] as const;
 
 /** Bỏ các trường hệ thống khỏi dữ liệu client gửi lên. */
 export function stripSystemFields(data: Record<string, unknown>): Record<string, unknown> {
@@ -108,6 +108,11 @@ export function buildSystemData(
     delete out.guests;
   }
   if (env.GA4_MEASUREMENT_ID) out.ga4MeasurementId = env.GA4_MEASUREMENT_ID;
+  // Banner AdSense cuối thiệp: chỉ gói miễn phí, và chỉ khi đã cấu hình đủ client + ad unit.
+  if (plan === 'free' && env.ADSENSE_CLIENT_ID && env.ADSENSE_SLOT_ID) {
+    out.adsenseClientId = env.ADSENSE_CLIENT_ID;
+    out.adsenseSlotId = env.ADSENSE_SLOT_ID;
+  }
   return out;
 }
 

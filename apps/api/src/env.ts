@@ -17,6 +17,10 @@ export interface Env {
   TURNSTILE_SITE_KEY?: string;
   /** GA4 measurement id của nền tảng, chèn vào thiệp khi build (tuỳ chọn). */
   GA4_MEASUREMENT_ID?: string;
+  /** AdSense publisher `ca-pub-…` – banner cuối thiệp gói miễn phí. Thiếu (hoặc thiếu slot) → không có quảng cáo. */
+  ADSENSE_CLIENT_ID?: string;
+  /** Mã ad unit (data-ad-slot) của banner cuối thiệp. */
+  ADSENSE_SLOT_ID?: string;
 
   // Secrets
   TURNSTILE_SECRET?: string;

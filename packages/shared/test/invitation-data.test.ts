@@ -156,9 +156,12 @@ describe('validateInvitationData – giới hạn và an toàn', () => {
     expect(errs).toContain('events[1].id: bị trùng');
   });
 
-  it('ga4MeasurementId / adsenseClientId đúng định dạng', () => {
-    expect(validateInvitationData({ ...minimal(), ga4MeasurementId: 'G-ABC123', adsenseClientId: 'ca-pub-1234567890123456' }).ok).toBe(true);
-    const errs = errorsOf({ ...minimal(), ga4MeasurementId: "G-1');alert(1)//", adsenseClientId: 'pub-1' });
+  it('ga4MeasurementId / adsenseClientId / adsenseSlotId đúng định dạng', () => {
+    expect(
+      validateInvitationData({ ...minimal(), ga4MeasurementId: 'G-ABC123', adsenseClientId: 'ca-pub-1234567890123456', adsenseSlotId: '1234567890' }).ok,
+    ).toBe(true);
+    const errs = errorsOf({ ...minimal(), ga4MeasurementId: "G-1');alert(1)//", adsenseClientId: 'pub-1', adsenseSlotId: '12" onload="x' });
+    expect(errs).toContain('adsenseSlotId: chỉ gồm số');
     expect(errs).toContain('ga4MeasurementId: dạng G-XXXXXXX');
     expect(errs).toContain('adsenseClientId: dạng ca-pub-<số>');
   });

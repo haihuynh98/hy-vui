@@ -27,7 +27,12 @@
     "OTP_DELIVERY": "resend",
     "MAIL_FROM": "Hỷ Vui <no-reply@hyvui.com>",
     // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain hyvui.com (+ songhy.hitechviet.vn cũ).
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook",
+    // Banner Google AdSense cuối thiệp gói miễn phí (công khai, không phải secret).
+    // Điền cả hai thì thiệp free build sau đó mới có quảng cáo; để trống = tắt. Thiệp cũ: POST /admin/rebuild.
+    // ADSENSE_CLIENT_ID dạng "ca-pub-1234567890123456"; ADSENSE_SLOT_ID là data-ad-slot của ad unit hiển thị.
+    "ADSENSE_CLIENT_ID": "",
+    "ADSENSE_SLOT_ID": ""
   },
   // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn).
   // Dev: apps/api/.dev.vars (xem .dev.vars.example).

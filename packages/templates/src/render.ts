@@ -1,12 +1,13 @@
 import type { InvitationData } from '@wedding/shared';
 import { BASE_CSS } from './client/base-css';
-import { COVER_CSS, SPLIT_CSS } from './client/feature-css';
+import { AD_CSS, COVER_CSS, SPLIT_CSS } from './client/feature-css';
 import { RUNTIME_MIN } from './client/runtime';
 import { footer, toast } from './components/footer';
 import { pageTools } from './components/tools';
 import { audio } from './components/header';
 import { dateLine, names } from './components/hero';
 import { lightbox } from './components/photos';
+import { adBanner } from './components/section';
 import { eventTitle } from './components/schedule';
 import { buildContext } from './context';
 import { parseVnDate } from './lib/datetime';
@@ -123,8 +124,7 @@ ${ogImage ? html`<meta property="og:image" content="${ogImage}">${ogCard ? html`
 <style>${raw(css)}${raw(paletteCss(palette))}</style>
 <noscript><style>.sh-cover,.sh-tools,.sh-gift-box{display:none!important}html.sh-locked,html.sh-locked body{overflow:auto;height:auto}.sh-gift-body[hidden]{display:block!important}</style></noscript>
 ${ga ? html`<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${raw(jsonForScript(ga))},{invitation_id:${raw(jsonForScript(ctx.data.invitationCode))}});</script>` : ''}
-<!-- ADSENSE_HEAD: giai đoạn 3 chèn script AdSense tại đây (chỉ gói free, không che màn mở thiệp/hộp mừng cưới) -->`;
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${raw(jsonForScript(ga))},{invitation_id:${raw(jsonForScript(ctx.data.invitationCode))}});</script>` : ''}`;
 }
 
 /**
@@ -147,8 +147,13 @@ export function render(data: InvitationData, opts: RenderOptions = {}): string {
   const coverHtml = theme.cover(ctx);
   const locked = coverHtml.value ? ' class="sh-locked"' : '';
   const split = theme.manifest.layout === 'split';
+  const adHtml = adBanner(ctx);
   const css = scaleFontSizes(
-    BASE_CSS + (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') + (split ? SPLIT_CSS : '') + theme.css,
+    BASE_CSS +
+      (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') +
+      (split ? SPLIT_CSS : '') +
+      (adHtml.value ? AD_CSS : '') +
+      theme.css,
   );
 
   const doc = html`<!doctype html>
@@ -160,7 +165,7 @@ ${head(ctx, theme.fontsHref, css, palette)}
 ${coverHtml}
 <div class="sh-page${split ? ' sh-layout-split' : ''}" data-template="${theme.manifest.id}">
 ${theme.body(ctx)}
-<div class="sh-wrap">${footer(ctx)}</div>
+<div class="sh-wrap">${adHtml}${footer(ctx)}</div>
 </div>
 ${pageTools(ctx)}${lightbox()}${toast()}${audio(ctx)}
 <script type="application/json" id="sh-data">${raw(jsonForScript(clientData(ctx)))}</script>
