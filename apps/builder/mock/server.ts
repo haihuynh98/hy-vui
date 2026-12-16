@@ -9,11 +9,15 @@
  * - OTP: in ra console; mặc định luôn là `MOCK_OTP` (123456) cho dễ test.
  * - Publish: `building` → `active` sau `MOCK_BUILD_MS` (3 giây). `MOCK_FAIL_BUILD=1` để giả lập lỗi build.
  * - `MOCK_SEED_ACTIVE=1`: tạo sẵn một thiệp đã xuất bản (in link sửa ra console) để xem màn quản lý + lượt xem.
+ * - `MOCK_PAID=1`: mở gói trả phí. Giả lập tiền vào: `curl -XPOST localhost:8788/mock/pay/<MÃ ĐƠN> -d '{"amount":30000}'`.
  * - Phục vụ luôn `/media/<mã>/<tên>` (Vite dev server proxy `/media` sang đây cho khung xem trước).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  PAID_PACKAGES,
+  PRICE_PER_DAY,
+  findPackage,
   checkCustomSubdomain,
   isValidInvitationCode,
   suggestCustomSubdomains,
@@ -48,6 +52,70 @@ interface Draft {
 }
 
 const drafts = new Map<string, Draft>();
+
+// ---- Gói trả phí (MOCK_PAID=1) ----
+const PAID = process.env.MOCK_PAID === '1';
+interface Order {
+  code: string;
+  draft: string;
+  kind: 'new' | 'renew';
+  days: number;
+  amount: number;
+  paid: number;
+  status: 'pending' | 'paid' | 'cancelled';
+  bonus: number;
+  createdAt: number;
+  expiresAt: number;
+  slug?: string;
+}
+const orders = new Map<string, Order>();
+function newOrderCode(): string {
+  const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = 'HV';
+  for (let i = 0; i < 8; i++) s += a[Math.floor(Math.random() * a.length)];
+  return s;
+}
+function orderJson(o: Order) {
+  const d = drafts.get(o.draft);
+  const remaining = Math.max(0, o.amount - o.paid);
+  const memo = o.code;
+  return {
+    code: o.code,
+    kind: o.kind,
+    days: o.days,
+    amount: o.amount,
+    paidAmount: o.paid,
+    remaining,
+    status: o.status,
+    bonusDays: o.bonus,
+    createdAt: new Date(o.createdAt).toISOString(),
+    expiresAt: new Date(o.expiresAt).toISOString(),
+    payment:
+      o.status === 'pending'
+        ? {
+            bank: 'MBBank',
+            accountNumber: '0123456789',
+            accountName: 'HY VUI DEMO',
+            amount: remaining,
+            memo,
+            qrUrl: `https://vietqr.app/img?acc=0123456789&bank=MBBank&amount=${remaining}&des=${memo}&template=compact`,
+          }
+        : undefined,
+    invitation: d
+      ? { status: d.status, expiresAt: d.expiresAt, publishedUrl: d.status === 'active' ? `https://${o.slug ?? d.code}.hyvui.com` : undefined }
+      : undefined,
+  };
+}
+function newOrder(d: Draft, kind: 'new' | 'renew', days: number, price: number, slug?: string): Order {
+  for (const o of orders.values()) if (o.draft === d.code && o.status === 'pending' && o.paid === 0) o.status = 'cancelled';
+  const o: Order = { code: newOrderCode(), draft: d.code, kind, days, amount: price, paid: 0, status: 'pending', bonus: 0, createdAt: Date.now(), expiresAt: Date.now() + 3 * 86400_000, slug };
+  orders.set(o.code, o);
+  console.log(`  ↳ đơn ${o.code} (${days} ngày, ${price}đ) – giả lập tiền vào: curl -XPOST localhost:${PORT}/mock/pay/${o.code} -d '{"amount":${price}}'`);
+  return o;
+}
+function latestOrderOf(code: string): Order | undefined {
+  return [...orders.values()].filter((o) => o.draft === code).sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || b.createdAt - a.createdAt)[0];
+}
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 function send(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}) {
@@ -115,6 +183,32 @@ const server = createServer(async (req, res) => {
     if (p === '/health') return send(res, 200, { ok: true });
     if (p === '/templates') return send(res, 200, listTemplates());
     if (p === '/banks') return send(res, 200, VIETQR_BANKS);
+    if (p === '/plans') return send(res, 200, { paidOpen: PAID, freeDays: 10, packages: PAID_PACKAGES });
+    let om = /^\/orders\/(HV[A-Z0-9]{8})$/.exec(p);
+    if (om && method === 'GET') {
+      const o = orders.get(om[1]!);
+      return o ? send(res, 200, orderJson(o)) : fail(res, 404, 'not_found', 'Không tìm thấy đơn.');
+    }
+    om = /^\/mock\/pay\/(HV[A-Z0-9]{8})$/.exec(p);
+    if (om && method === 'POST') {
+      const o = orders.get(om[1]!);
+      const amount = Number((await readJson(req))?.amount ?? 0);
+      if (!o || o.status !== 'pending' || !(amount > 0)) return send(res, 200, { success: false });
+      o.paid += amount;
+      if (o.paid >= o.amount) {
+        o.status = 'paid';
+        o.bonus = Math.floor((o.paid - o.amount) / PRICE_PER_DAY);
+        const d = drafts.get(o.draft)!;
+        const base = o.kind === 'new' ? Date.now() : Math.max(Date.now(), d.expiresAt ? Date.parse(d.expiresAt) : 0);
+        d.expiresAt = new Date(base + (o.days + o.bonus) * 86400_000).toISOString();
+        d.plan = 'paid';
+        if (d.status === 'pending_payment') {
+          d.status = 'building';
+          setTimeout(() => (d.status = 'active'), BUILD_MS);
+        }
+      }
+      return send(res, 200, { success: true });
+    }
 
     // Phục vụ media cho khung xem trước (thay cho site-worker khi dev).
     let m = /^\/media\/([a-z0-9-]+)\/([a-z0-9-]{1,40}\.(?:webp|avif|jpg|mp3))$/.exec(p);
@@ -270,7 +364,15 @@ const server = createServer(async (req, res) => {
     if (rest === '/publish' && method === 'POST') {
       if (!hasTurnstile(req)) return fail(res, 403, 'turnstile_failed', 'Xác minh chống spam thất bại, vui lòng thử lại.');
       const body = await readJson(req);
-      if (body?.plan === 'paid') return fail(res, 400, 'not_implemented', 'Gói trả phí sẽ có ở giai đoạn sau.');
+      if (body?.plan === 'paid') {
+        if (!PAID) return fail(res, 400, 'not_implemented', 'Gói trả phí sẽ có ở giai đoạn sau.');
+        const pkg = findPackage(body.days);
+        if (!pkg) return fail(res, 400, 'invalid_days', 'Số ngày không hợp lệ.');
+        if (!d.emailVerified) return fail(res, 400, 'email_not_verified', 'Bạn cần xác minh email trước khi tạo thiệp.');
+        d.status = 'pending_payment';
+        const o = newOrder(d, 'new', pkg.days, pkg.price, typeof body.subdomain === 'string' ? body.subdomain : undefined);
+        return send(res, 200, { status: 'pending_payment', order: orderJson(o) });
+      }
       if (body?.plan !== 'free' || body.consent !== true) return fail(res, 400, 'bad_request', 'Cần chọn gói và đồng ý chính sách.');
       if (!d.emailVerified) return fail(res, 400, 'email_not_verified', 'Bạn cần xác minh email trước khi tạo thiệp.');
       if (d.status === 'active' || d.status === 'building') return fail(res, 409, 'already_published', 'Thiệp đã được tạo.');
@@ -285,9 +387,25 @@ const server = createServer(async (req, res) => {
       }, BUILD_MS);
       return send(res, 202, { status: 'building' });
     }
+    if (rest === '/order' && method === 'GET') {
+      const o = latestOrderOf(d.code);
+      return o ? send(res, 200, orderJson(o)) : fail(res, 404, 'no_order', 'Thiệp chưa có đơn thanh toán.');
+    }
+    if (rest === '/order/cancel' && method === 'POST') {
+      for (const o of orders.values()) if (o.draft === d.code && o.status === 'pending' && o.paid === 0) o.status = 'cancelled';
+      if (d.status === 'pending_payment') d.status = 'draft';
+      return send(res, 200, { ok: true, status: d.status });
+    }
+    if (rest === '/orders' && method === 'POST') {
+      const pkg = findPackage((await readJson(req))?.days);
+      if (!PAID || !pkg) return fail(res, 400, 'invalid_days', 'Số ngày không hợp lệ.');
+      if (d.status !== 'active' && d.status !== 'expired') return fail(res, 409, 'not_renewable', 'Chỉ gia hạn được thiệp đã tạo xong.');
+      return send(res, 201, orderJson(newOrder(d, 'renew', pkg.days, pkg.price)));
+    }
     if (rest === '/status' && method === 'GET') {
       return send(res, 200, {
         status: d.status,
+        plan: d.plan,
         expiresAt: d.expiresAt,
         publishedUrl: d.status === 'active' ? `https://${d.code}.hyvui.com` : undefined,
       });

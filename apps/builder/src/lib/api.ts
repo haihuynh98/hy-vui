@@ -59,8 +59,40 @@ export interface UploadResponse {
 
 export interface StatusResponse {
   status: DraftStatus;
+  plan?: InvitationPlan;
   publishedUrl?: string;
   expiresAt?: string;
+  /** Có khi publish gói trả phí: đơn cần thanh toán. */
+  order?: OrderView;
+}
+
+export interface PaidPackageInfo {
+  days: number;
+  price: number;
+}
+
+/** `GET /plans` */
+export interface PlansResponse {
+  paidOpen: boolean;
+  freeDays: number;
+  packages: PaidPackageInfo[];
+}
+
+/** Đơn thanh toán gói trả phí (`GET /orders/:code`). */
+export interface OrderView {
+  code: string;
+  kind: 'new' | 'renew';
+  days: number;
+  amount: number;
+  paidAmount: number;
+  remaining: number;
+  status: 'pending' | 'paid' | 'cancelled' | 'expired';
+  bonusDays: number;
+  createdAt: string;
+  expiresAt: string;
+  paidAt?: string;
+  payment?: { bank: string; accountNumber: string; accountName?: string; amount: number; memo: string; qrUrl: string };
+  invitation?: { status: DraftStatus; publishedUrl?: string; expiresAt?: string };
 }
 
 export interface EventStat {
@@ -164,6 +196,14 @@ export interface ApiClient {
   sendOtp(auth: DraftAuth, email: string, turnstileToken: string): Promise<{ ok?: boolean }>;
   verifyOtp(auth: DraftAuth, email: string, otp: string): Promise<{ ok: boolean }>;
   publish(auth: DraftAuth, plan: InvitationPlan, turnstileToken: string): Promise<StatusResponse>;
+  /** Publish gói trả phí → `{ status: 'pending_payment', order }`. */
+  publishPaid(auth: DraftAuth, days: number, subdomain: string | null, turnstileToken: string): Promise<StatusResponse>;
+  plans(): Promise<PlansResponse>;
+  draftOrder(auth: DraftAuth): Promise<OrderView>;
+  cancelOrder(auth: DraftAuth): Promise<{ ok: boolean; status: DraftStatus }>;
+  /** Gia hạn / nâng cấp thiệp đã publish. */
+  renew(auth: DraftAuth, days: number): Promise<OrderView>;
+  orderStatus(code: string): Promise<OrderView>;
   status(auth: DraftAuth): Promise<StatusResponse>;
   stats(auth: DraftAuth): Promise<StatsResponse>;
   checkSubdomain(auth: DraftAuth, name?: string): Promise<SubdomainCheckResponse>;
@@ -235,6 +275,17 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     verifyOtp: (auth, email, otp) => request('POST', draftPath(auth, '/otp/verify'), { auth, body: { email, otp } }),
     publish: (auth, plan, token) =>
       request('POST', draftPath(auth, '/publish'), { auth, body: { plan, consent: true }, turnstile: token }),
+    publishPaid: (auth, days, subdomain, token) =>
+      request('POST', draftPath(auth, '/publish'), {
+        auth,
+        body: { plan: 'paid', days, subdomain: subdomain ?? undefined, consent: true },
+        turnstile: token,
+      }),
+    plans: () => request('GET', '/plans'),
+    draftOrder: (auth) => request('GET', draftPath(auth, '/order'), { auth }),
+    cancelOrder: (auth) => request('POST', draftPath(auth, '/order/cancel'), { auth }),
+    renew: (auth, days) => request('POST', draftPath(auth, '/orders'), { auth, body: { days } }),
+    orderStatus: (code) => request('GET', `/orders/${encodeURIComponent(code)}`),
     status: (auth) => request('GET', draftPath(auth, '/status'), { auth }),
     stats: (auth) => request('GET', draftPath(auth, '/stats'), { auth }),
     checkSubdomain: (auth, name) =>

@@ -8,3 +8,9 @@ OTP_PEPPER=dev-only-pepper-khong-dung-cho-production
 # Báo thiệp mới + tổng kết 8:00 sáng qua Telegram (tuỳ chọn). Production: `npx wrangler secret put TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`.
 # TELEGRAM_BOT_TOKEN=123456:ABC...
 # TELEGRAM_CHAT_ID=123456789
+# Gói trả phí – thử cục bộ với SePay Test mode (docs/payments.md). Không dùng tài khoản/secret thật ở đây.
+# PAID_PLAN_OPEN=true
+# PAY_BANK=MBBank
+# PAY_ACCOUNT_NUMBER=<số TK ảo trong Test mode>
+# PAY_ACCOUNT_NAME=HY VUI
+# SEPAY_WEBHOOK_SECRET=<Secret Key HMAC của webhook Test mode>

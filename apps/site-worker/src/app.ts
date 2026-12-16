@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import { buildIcs, invitationIcsEvent, parseHost, parseReservedList } from '@wedding/shared';
 import type { Env } from './env';
 import { MAX_EVENT_BYTES, recordEvent } from './events';
-import { buildingPage, expiredPage, homePage, notFoundPage } from './pages';
+import { buildingPage, expiredPage, homePage, notFoundPage, pendingPaymentPage } from './pages';
 
 type AppEnv = { Bindings: Env };
 type Ctx = Context<AppEnv>;
@@ -113,6 +113,7 @@ async function serveInvitation(c: Ctx, code: string): Promise<Response> {
   const status = await lookup(c.env, code);
   if (status === 'expired') return htmlPage(c, expiredPage(c.env.BUILDER_ORIGIN, platformOrigin(c.env)), 410);
   if (status === 'building') return htmlPage(c, buildingPage(platformOrigin(c.env)), 200);
+  if (status === 'pending_payment') return htmlPage(c, pendingPaymentPage(platformOrigin(c.env)), 200);
   if (status !== 'active') return renderNotFound(c);
 
   const obj = await c.env.BUCKET.get(`sites/${code}/index.html`, { onlyIf: c.req.raw.headers });
