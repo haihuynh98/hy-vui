@@ -148,7 +148,10 @@ export function render(data: InvitationData, opts: RenderOptions = {}): string {
   const locked = coverHtml.value ? ' class="sh-locked"' : '';
   const split = theme.manifest.layout === 'split';
   const css = scaleFontSizes(
-    BASE_CSS + (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') + (split ? SPLIT_CSS : '') + theme.css,
+    (BASE_CSS + (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') + (split ? SPLIT_CSS : '') + theme.css).replace(
+      /\/\*[^]*?\*\//g, // chú thích trong CSS chỉ dành cho người đọc mã nguồn
+      '',
+    ),
   );
 
   const doc = html`<!doctype html>
