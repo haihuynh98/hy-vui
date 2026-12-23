@@ -320,6 +320,23 @@ ul.plain {
   color: var(--ink-2);
   font-size: 14px;
 }
+.footer-owner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.footer-owner img {
+  display: block;
+  width: auto;
+  height: 30px;
+}
+.footer-owner p {
+  margin: 0;
+}
+.footer-owner p a {
+  color: var(--ink-2);
+}
 
 .narrow {
   max-width: 720px;
