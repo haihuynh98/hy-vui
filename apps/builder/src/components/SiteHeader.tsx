@@ -49,7 +49,17 @@ export function SiteFooter() {
           <Link href="/tao">Tạo thiệp</Link>
           <Link href="/chinh-sach">Chính sách quyền riêng tư</Link>
         </nav>
-        <p className="muted small">© {new Date().getFullYear()} Hỷ Vui · hyvui.com</p>
+        <div className="footer-owner">
+          <a href="https://hitechviet.vn" target="_blank" rel="noopener" aria-label="Hitechviet – hitechviet.vn">
+            <img src="/brand/hitechviet-logo.svg" alt="Hitechviet" width={123} height={30} loading="lazy" />
+          </a>
+          <p className="muted small">
+            © {new Date().getFullYear()} Hỷ Vui. Bản quyền và phát triển bởi{' '}
+            <a href="https://hitechviet.vn" target="_blank" rel="noopener">
+              hitechviet.vn
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );
