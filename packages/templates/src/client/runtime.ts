@@ -142,7 +142,8 @@ if(D.guests){
 
 /* ---------- Màn mở thiệp ---------- */
 var cover=$('sh-cover'),openBtn=$('sh-open'),COVER_MS={classic:0,envelope:1400,doors:1150,fold:1050,film:2450,seal:750};
-function afterOpen(){fxInit()}
+/* shAds: banner AdSense gói free (components/section.ts) – chỉ nạp sau khi mở thiệp. */
+function afterOpen(){fxInit();if(window.shAds)window.shAds()}
 if(cover&&openBtn){
   root.classList.add('sh-locked');
   try{openBtn.focus({preventScroll:true})}catch(e){}
