@@ -1,0 +1,69 @@
+{
+  "id": "vo-o-ly",
+  "name": "Vở ô ly",
+  "description": "Chuyện tình học trò vẽ tay trên giấy ô ly: nhãn vở, đôi uyên ương áo dài chạy xe máy, lời phê bút đỏ.",
+  "palettes": [
+    {
+      "id": "muc-tim",
+      "name": "Mực tím",
+      "colors": {
+        "bg": "#FBFAF5",
+        "ink": "#3B2C78",
+        "muted": "#655C85",
+        "ph": "#ECE8F6",
+        "ph2": "#E2DCF1",
+        "card": "#FFFFFF",
+        "accent": "#CF3340",
+        "grid": "#D3CCEA",
+        "cover": "#5B469F",
+        "blush": "#F7B9B5",
+        "leaf": "#8CB68A",
+        "sun": "#F8D77C"
+      }
+    },
+    {
+      "id": "muc-xanh",
+      "name": "Mực xanh",
+      "colors": {
+        "bg": "#FAFBF7",
+        "ink": "#1D3C78",
+        "muted": "#53658A",
+        "ph": "#E3ECF6",
+        "ph2": "#D6E3F1",
+        "card": "#FFFFFF",
+        "accent": "#CB3A2E",
+        "grid": "#C6D8EC",
+        "cover": "#2E6A8E",
+        "blush": "#F8BFAF",
+        "leaf": "#83B596",
+        "sun": "#F9DA7E"
+      }
+    },
+    {
+      "id": "bang-xanh",
+      "name": "Phấn trắng bảng xanh",
+      "colors": {
+        "bg": "#23473D",
+        "ink": "#F5F2E4",
+        "muted": "#C4D2C6",
+        "ph": "#2F5A4E",
+        "ph2": "#376759",
+        "card": "#2A5146",
+        "accent": "#FFB3A1",
+        "grid": "#315A4E",
+        "cover": "#7A5434",
+        "blush": "#E58F82",
+        "leaf": "#7FB58C",
+        "sun": "#F3D27A"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 16 },
+  "fonts": ["Playwrite VN", "Mali"],
+  "order": 130,
+  "cover": { "variant": "fold" },
+  "ambient": "none",
+  "layout": "single",
+  "og": { "bg": "cover", "panel": "bg", "ink": "ink", "title": "ink", "muted": "muted", "accent": "accent", "line": "accent", "decor": "accent", "frame": "double", "motif": "none", "kicker": "Bài 1: Về chung một nhà", "display": { "family": "Mali", "weight": 700 }, "body": { "family": "Mali", "weight": 500 } }
+}

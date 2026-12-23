@@ -26,6 +26,15 @@
 - DNS `AAAA * 100::` proxied và Email Routing `hotro@hyvui.com` → Gmail đã bật (11/12). Đã kiểm tra: mọi địa chỉ mới 200, địa chỉ cũ 301/308 đúng, trang tin tức hitechviet.vn nguyên vẹn.
 - Thiệp demo: `ngoclythanhvan` (mẫu Rượu vang, gói paid demo) – `scripts/seed-demo.mjs`.
 
+## 23/12 – hai mẫu mới: Hộp kỷ vật, Vở ô ly (tổng 13 mẫu)
+
+- `hop-ky-vat`: hộp nhung buộc nơ, bên trong là trầu cau, đồng hồ quả quýt (chỉ đúng giờ lễ đầu tiên), máy ảnh phim, phong bao,
+  băng cassette (bật nhạc); chạm mỗi món nhảy tới mục tương ứng. Bảng màu: Xanh cổ vịt, Mận chín, Trầm hương.
+- `vo-o-ly`: quyển vở có nhãn vở, giấy ô ly, đôi uyên ương áo dài đi xe máy tự vẽ nét khi mở, lịch lễ dạng thời khoá biểu.
+  Bảng màu: Mực tím, Mực xanh, Phấn trắng bảng xanh.
+- Lấy cảm hứng từ hướng "bàn kỷ vật" và "vẽ tay" của các nền tảng khác; hình vẽ, bố cục, câu chữ, mã nguồn đều tự làm.
+- Engine: bỏ chú thích CSS khi render; `scheduleCards` nhận `icon(kind)`; hai mẫu này có mức dung lượng HTML riêng (68/66 KB).
+
 ## 11/12 – link chân thiệp, ảnh chia sẻ theo mẫu (og:image), favicon Hỷ Vui
 
 - Chân thiệp "Thiệp cưới online · Hỷ Vui" là link về `https://hyvui.com` (tab mới, `rel="noopener"`), lấy từ

@@ -259,7 +259,7 @@ override của `composeBody`. Runtime crossfade ảnh khi section đó qua giữ
 - Chỉ dùng Google Fonts **có subset `vietnamese`**. Đã kiểm tra (10/12/2026) và dùng được: Cormorant Garamond,
   Cormorant Infant, Be Vietnam Pro, Playfair Display, Lora, Archivo, Newsreader, Oswald, Noto Serif, Xanh Mono,
   Bricolage Grotesque, Space Mono, Ephesis, Manrope, Corinthia, Fraunces, Literata, EB Garamond, Plus Jakarta Sans,
-  Dancing Script, Nunito. **Không** có tiếng Việt: Bodoni Moda, DM Serif Display, Cinzel, Marcellus, Tenor Sans,
+  Dancing Script, Nunito, Italianno, Mali, Playwrite VN (một file duy nhất không chia subset, đủ dấu tiếng Việt). **Không** có tiếng Việt: Bodoni Moda, DM Serif Display, Cinzel, Marcellus, Tenor Sans,
   Instrument Serif, Gilda Display, Bellefair, Courier Prime, Special Elite, Cutive Mono, Syne, Young Serif,
   Gloock, Sacramento, Parisienne, Kalam, Libre Caslon Text, Inter Tight.
 - Kiểm tra font mới: mở `https://fonts.googleapis.com/css2?family=<Tên+Font>` – phải thấy khối `/* vietnamese */`.
@@ -285,7 +285,7 @@ gallery, galleryHint, gift, giftLead, giftGroom, giftBride, thanks).
 | countdown | `countdown(ctx)` | `.sh-cd .sh-cd-cell .sh-cd-num .sh-cd-lbl` |
 | calendar | `monthCalendar(ctx, { lunar?, title? })` + `lunarLine` | `.sh-cal .sh-cal-head .sh-cal-grid .sh-cal-wd .sh-cal-d (b ngày, i âm) .is-wed .sh-cal-sun .sh-cal-e` |
 | invitation | `families(ctx)` | `.sh-fams .sh-fam .sh-fam-lbl .sh-fam-body .sh-fam-addr .sh-fam-child .sh-fam-role` |
-| schedule | `schedule(ctx, title, o?)` / `scheduleCards(ctx, { mapBtnClass, calBtnClass, lunar, lunarPrefix })` | `.sh-events .sh-ev .sh-ev-lbl .sh-ev-time .sh-ev-date .sh-ev-lunar .sh-ev-place .sh-ev-actions .sh-btn--solid/--outline` |
+| schedule | `schedule(ctx, title, o?)` / `scheduleCards(ctx, { mapBtnClass, calBtnClass, lunar, lunarPrefix, icon })` | `.sh-events .sh-ev .sh-ev-lbl .sh-ev-time .sh-ev-date .sh-ev-lunar .sh-ev-place .sh-ev-actions .sh-btn--solid/--outline` |
 | sessions | `sessionCards(ctx)` | `.sh-sessions .sh-session .sh-session-media .sh-session-text .sh-session-title .sh-session-desc .sh-session-thumbs .sh-thumb` |
 | gallery | `galleryGrid(ctx, hint)` | `.sh-gallery .sh-gi .sh-gi--alt .sh-hint` |
 | gift | `giftCards(ctx, { groomLabel, brideLabel, copyBtnClass?, boxLabel?, boxIcon? })`, `hasGift(ctx)` | `.sh-gifts .sh-gift .sh-gift-lbl .sh-gift-box .sh-gift-box-ic .sh-gift-box-txt .sh-gift-body .sh-qr .sh-gift-info .sh-acc .sh-copy` |
@@ -400,5 +400,5 @@ File xuất: `<id>.html` (đầy đủ), `<id>-toi-thieu.html` (chỉ tên + ng�
 - [ ] **reduced-motion**: không có hoạt cảnh tự chạy riêng của mẫu ngoài `@media (prefers-reduced-motion:reduce)` mà BASE_CSS đã tắt
       (`animation`/`transition` đều bị tắt) – kiểm tra trang vẫn đọc được khi mọi hoạt cảnh tắt.
 - [ ] Hộp mừng cưới mở ra QR rõ (QR trên nền trắng), nút sao chép hoạt động; lịch tháng đọc rõ trên nền mẫu.
-- [ ] Không lỗi console; HTML bản đầy đủ < 60 KB (test chung kiểm tra với mọi kiểu mở).
+- [ ] Không lỗi console; HTML bản đầy đủ < 60 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 68 KB, `vo-o-ly` 66 KB vì có nhiều tranh SVG).
 - [ ] `npm test` + `npm run typecheck` ở root đều xanh.
