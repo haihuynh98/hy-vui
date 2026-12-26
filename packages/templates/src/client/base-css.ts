@@ -74,6 +74,9 @@ html.sh-locked .sh-tools{visibility:hidden}
 .sh-tool{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--tool-line,rgba(0,0,0,.14));border-radius:50%;background:var(--tool-bg,var(--card,var(--bg)));color:var(--tool-ink,var(--ink));font-size:13px;font-weight:600;line-height:1;cursor:pointer;opacity:.9;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .sh-tool[hidden]{display:none}
 .sh-tool[data-sh-fx][aria-pressed="false"]{opacity:.5}
+/* Nút tự động cuộn: phát ▶ / tạm dừng ⏸ */
+.sh-tool--scroll{width:44px;height:44px;margin-left:-2px;opacity:1}
+.sh-tool--scroll:not(.is-on) .sh-ic-pause,.sh-tool--scroll.is-on .sh-ic-play{display:none}
 .sh-fs-down,html.sh-big .sh-fs-up{display:none}
 html.sh-big .sh-fs-down{display:inline}
 .sh-fx{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}

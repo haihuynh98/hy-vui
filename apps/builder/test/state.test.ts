@@ -141,6 +141,14 @@ describe('wizardReducer', () => {
     expect('thanks' in s.data).toBe(false);
   });
 
+  it('autoScroll: bật/tắt, giữ qua lưu nháp và mở lại', () => {
+    let s = run([{ type: 'setAutoScroll', value: true }]);
+    expect(toDraftPayload(s.data).autoScroll).toBe(true);
+    expect(fromServerData(toDraftPayload(s.data)).autoScroll).toBe(true);
+    s = run([{ type: 'setAutoScroll', value: false }], s);
+    expect('autoScroll' in s.data).toBe(false);
+  });
+
   it('load thay dữ liệu và reset revision', () => {
     const s = run([{ type: 'setThanks', value: 'x' }]);
     const loaded = wizardReducer(s, { type: 'load', data: initialState('toi-gian').data, step: 1 });

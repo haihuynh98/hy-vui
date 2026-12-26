@@ -171,6 +171,8 @@ export interface InvitationData {
   /** Lời cảm ơn (văn bản thuần, xuống dòng được giữ). */
   thanks?: string;
   music?: MusicInfo;
+  /** Tự cuộn thiệp từ từ ngay khi khách mở (nút cuộn luôn có; đây chỉ là trạng thái ban đầu). Mặc định tắt. */
+  autoScroll?: boolean;
   plan: InvitationPlan;
   /** Thời điểm hết hạn, ISO 8601. */
   expiresAt: string;
@@ -610,6 +612,10 @@ export function validateInvitationData(input: unknown): ValidationResult<Invitat
   const thanks = c.optStr(input, 'thanks', root, L.thanks);
   if (thanks) data.thanks = thanks;
   if (music) data.music = music;
+  if (input.autoScroll !== undefined && input.autoScroll !== null) {
+    if (typeof input.autoScroll !== 'boolean') c.err('autoScroll', 'phải là true/false');
+    else if (input.autoScroll) data.autoScroll = true;
+  }
   if (input.ga4MeasurementId !== undefined && input.ga4MeasurementId !== null && input.ga4MeasurementId !== '') {
     if (typeof input.ga4MeasurementId !== 'string' || !GA4_RE.test(input.ga4MeasurementId)) {
       c.err('ga4MeasurementId', 'dạng G-XXXXXXX');
