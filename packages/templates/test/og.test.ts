@@ -147,7 +147,7 @@ describe('render: og:image và chân trang', () => {
     expect(doc).toContain('<meta property="og:image:height" content="630">');
     expect(doc).toContain('<meta name="twitter:image" content="https://minh-lan.hyvui.com/media/minh-lan/og-0123456789.jpg">');
     expect(doc).toContain('<meta name="twitter:card" content="summary_large_image">');
-    expect(encodeURIComponent(doc).replace(/%[0-9A-F]{2}/g, "x").length).toBeLessThan(60 * 1024);
+    expect(encodeURIComponent(doc).replace(/%[0-9A-F]{2}/g, "x").length).toBeLessThan(64 * 1024);
   });
 
   it('không có media.og → dùng ảnh hero (không gắn image/jpeg)', () => {

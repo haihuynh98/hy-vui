@@ -26,6 +26,8 @@ export interface EditableData {
   gift: { bride?: BankAccount; groom?: BankAccount };
   thanks?: string;
   music?: MusicInfo;
+  /** Tự động cuộn ngay khi khách mở thiệp. */
+  autoScroll?: boolean;
 }
 
 /** 0–5: sáu bước nhập liệu; 6: Hoàn tất. */
@@ -76,7 +78,8 @@ export type WizardAction =
   | { type: 'removeGalleryImage'; url: string }
   | { type: 'setGift'; who: Who; account: BankAccount | undefined }
   | { type: 'setThanks'; value: string }
-  | { type: 'setMusic'; music: MusicInfo | undefined };
+  | { type: 'setMusic'; music: MusicInfo | undefined }
+  | { type: 'setAutoScroll'; value: boolean };
 
 export function emptyData(template = 'toi-gian'): EditableData {
   return {
@@ -261,6 +264,12 @@ export function wizardReducer(s: WizardState, a: WizardAction): WizardState {
       else delete next.music;
       return withData(s, next);
     }
+    case 'setAutoScroll': {
+      const next = { ...d };
+      if (a.value) next.autoScroll = true;
+      else delete next.autoScroll;
+      return withData(s, next);
+    }
     default:
       return s;
   }
@@ -333,6 +342,7 @@ export function fromServerData(raw: Partial<InvitationData> | undefined, fallbac
   if (raw.media?.og) out.media.og = raw.media.og;
   if (raw.thanks) out.thanks = raw.thanks;
   if (raw.music) out.music = raw.music;
+  if (raw.autoScroll === true) out.autoScroll = true;
   return out;
 }
 
@@ -380,7 +390,7 @@ export function stepForPath(path: string): StepIndex {
   if (path.startsWith('events')) return 2;
   if (path.startsWith('media')) return 3;
   if (path.startsWith('gift')) return 4;
-  if (path.startsWith('thanks') || path.startsWith('music')) return 5;
+  if (path.startsWith('thanks') || path.startsWith('music') || path.startsWith('autoScroll')) return 5;
   return 6;
 }
 
@@ -404,6 +414,7 @@ const FIELD_LABELS: Record<string, string> = {
   accountName: 'tên chủ tài khoản',
   url: 'đường dẫn',
   thanks: 'lời cảm ơn',
+  autoScroll: 'tự động cuộn',
 };
 
 /** Thông báo của validator nghe kỹ thuật → lời thường. */

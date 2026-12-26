@@ -71,6 +71,7 @@ function clientData(ctx: RenderContext) {
     target: ctx.countdownTarget,
     couple: `${n.groom} & ${n.bride}`,
     ambient: ctx.ambient,
+    autoScroll: ctx.data.autoScroll === true || undefined,
     guests: guestMap(ctx),
     events: ctx.events.flatMap((e) => {
       const start = parseVnDate(e.startsAt);
