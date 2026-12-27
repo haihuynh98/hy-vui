@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { suggestCustomSubdomains, validateInvitationData } from '@wedding/shared';
+import { PAID_PACKAGES, formatVnd, suggestCustomSubdomains, validateInvitationData } from '@wedding/shared';
 import { OG_HEIGHT, OG_WIDTH } from '@wedding/templates';
-import { ApiError, mediaNameFromUrl, withRetry, type DraftAuth, type StatusResponse } from '../../lib/api';
+import { ApiError, mediaNameFromUrl, withRetry, type DraftAuth, type PlansResponse, type StatusResponse } from '../../lib/api';
 import { ogFileName, renderOgJpeg } from '../../lib/og';
 import { Link } from '../../lib/router';
 import { isEmail } from '../../lib/text';
@@ -15,11 +15,23 @@ import { SITE_DOMAIN } from '../../lib/env';
 import { SubdomainPicker } from '../SubdomainPicker';
 
 /**
- * Gói trả phí đã mở bán chưa (cần thanh toán VietQR + SePay – giai đoạn 2). Khi bật: thẻ "Trả phí"
- * chọn được và hiện ô đặt tên miền theo tên cô dâu chú rể (`SubdomainPicker`); nhớ gửi tên miền
- * kèm `publish` và bật `CUSTOM_SUBDOMAIN_SELLABLE` ở API.
+ * Gói trả phí mở bán khi API trả `GET /plans` → `paidOpen: true` (biến `PAID_PLAN_OPEN` + tài khoản nhận
+ * tiền ở songhy-api). Khi mở: thẻ "Trả phí" chọn được, chọn số ngày, đặt tên miền theo tên cô dâu chú rể.
  */
-const PAID_PLAN_OPEN = false;
+function usePlans(api: ReturnType<typeof useWizard>['api']): PlansResponse | null {
+  const [plans, setPlans] = useState<PlansResponse | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.plans().then(
+      (p) => !cancelled && setPlans(p),
+      () => {},
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+  return plans;
+}
 
 /** Kiểm tra trước ở client bằng chính validator của server (trường hệ thống điền tạm). */
 function clientErrors(data: ReturnType<typeof toDraftPayload>, code: string) {
@@ -67,8 +79,12 @@ export function StepFinish({
     () => suggestCustomSubdomains(state.data.couple)[0] ?? 'minh-lan',
     [state.data.couple],
   );
+  const plans = usePlans(api);
+  const PAID_PLAN_OPEN = plans?.paidOpen ?? false;
+  const packages = plans?.packages ?? PAID_PACKAGES;
   const [plan, setPlan] = useState<'free' | 'paid'>('free');
-  const [, setSubdomain] = useState<string | null>(null);
+  const [days, setDays] = useState(30);
+  const [subdomain, setSubdomain] = useState<string | null>(null);
 
   const issues = useMemo(() => clientErrors(toDraftPayload(state.data), auth?.code ?? ''), [state.data, auth?.code]);
 
@@ -163,6 +179,12 @@ export function StepFinish({
         console.warn('Không tạo được ảnh chia sẻ, dùng ảnh cưới chính:', e);
       }
       const token = await getTurnstile();
+      if (plan === 'paid' && PAID_PLAN_OPEN) {
+        const st = await api.publishPaid(a, days, subdomain, token);
+        trackBuilder('begin_checkout', { plan: 'paid', days, value: st.order?.amount ?? 0, currency: 'VND' });
+        onPublished(st);
+        return;
+      }
       const st = await api.publish(a, 'free', token);
       trackBuilder('invitation_publish', { plan: 'free' });
       onPublished(st);
@@ -232,7 +254,24 @@ export function StepFinish({
           </label>
         </div>
         {PAID_PLAN_OPEN && plan === 'paid' ? (
-          <SubdomainPicker api={api} auth={auth} onChange={setSubdomain} />
+          <>
+            <div className="days-pick" role="radiogroup" aria-label="Số ngày hiển thị">
+              {packages.map((p) => (
+                <label key={p.days} className={`chip-radio${days === p.days ? ' is-active' : ''}`}>
+                  <input type="radio" name="days" checked={days === p.days} onChange={() => setDays(p.days)} />
+                  <span>
+                    <b>{p.days} ngày</b>
+                    <span className="small muted block">{formatVnd(p.price)}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="field-hint">
+              Thanh toán bằng chuyển khoản (quét mã VietQR) ở bước sau. Thiệp hiển thị ngay khi nhận được tiền. Chuyển dư được
+              cộng thêm ngày (1.000 đ/ngày).
+            </p>
+            <SubdomainPicker api={api} auth={auth} onChange={setSubdomain} />
+          </>
         ) : null}
       </section>
 
@@ -330,7 +369,11 @@ export function StepFinish({
         )}
         {uploading && <p className="field-hint">Đang tải ảnh/nhạc lên, đợi xong rồi tạo thiệp nhé.</p>}
         <button type="button" className="btn btn-primary btn-lg btn-block" disabled={!canPublish} onClick={publish}>
-          {busy === 'publish' ? 'Đang gửi…' : 'Tạo thiệp online'}
+          {busy === 'publish'
+            ? 'Đang gửi…'
+            : plan === 'paid' && PAID_PLAN_OPEN
+              ? `Tạo thiệp & thanh toán ${formatVnd(packages.find((p) => p.days === days)?.price ?? 0)}`
+              : 'Tạo thiệp online'}
         </button>
         {!canPublish && busy === '' && (
           <p className="field-hint center">

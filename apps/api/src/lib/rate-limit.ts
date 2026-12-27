@@ -19,6 +19,8 @@ export const RATE = {
   uploadPerIpHour: { limit: 300, windowSec: 3600 },
   savePerIpHour: { limit: 1200, windowSec: 3600 },
   subdomainCheckPerIpHour: { limit: 300, windowSec: 3600 },
+  orderPerIpHour: { limit: 20, windowSec: 3600 },
+  orderStatusPerIpHour: { limit: 3000, windowSec: 3600 },
 } satisfies Record<string, RateRule>;
 
 /**

@@ -83,6 +83,18 @@ export function buildingPage(platform?: string): string {
   });
 }
 
+/** Thiệp gói trả phí chưa nhận đủ tiền – khách mời thấy trang chờ, tự tải lại mỗi 30 giây. */
+export function pendingPaymentPage(platform?: string): string {
+  return layout({
+    platform,
+    title: 'Thiệp sắp ra mắt',
+    noindex: true,
+    head: '\n  <meta http-equiv="refresh" content="30">',
+    body: `    <h1>Thiệp sắp ra mắt</h1>
+    <p>Tấm thiệp này đang được hoàn tất và sẽ hiển thị ngay khi chủ thiệp xác nhận. Bạn quay lại sau ít phút nhé.</p>`,
+  });
+}
+
 /** Trang 404 – noindex để không lọt vào kết quả tìm kiếm. */
 export function notFoundPage(platform?: string): string {
   return layout({

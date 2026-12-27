@@ -28,13 +28,21 @@
     "MAIL_FROM": "Hỷ Vui <no-reply@hyvui.com>",
     // Sitekey Turnstile production (công khai) – widget "songhy-builder", domain hyvui.com (+ songhy.hitechviet.vn cũ).
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGn0hSCShHkOtook",
+    // Gói trả phí (docs/payments.md). Mở bán: điền tài khoản nhận tiền + đặt secret SEPAY_WEBHOOK_SECRET
+    // rồi đổi PAID_PLAN_OPEN thành "true". Chưa đủ cấu hình → API trả not_implemented / config_error.
+    "PAID_PLAN_OPEN": "false",
+    "PAY_BANK": "",
+    "PAY_ACCOUNT_NUMBER": "",
+    "PAY_ACCOUNT_NAME": "",
+    "PAY_MEMO_PREFIX": "",
     // Banner Google AdSense cuối thiệp gói miễn phí (công khai, không phải secret).
     // Điền cả hai thì thiệp free build sau đó mới có quảng cáo; để trống = tắt. Thiệp cũ: POST /admin/rebuild.
     // ADSENSE_CLIENT_ID dạng "ca-pub-1234567890123456"; ADSENSE_SLOT_ID là data-ad-slot của ad unit hiển thị.
     "ADSENSE_CLIENT_ID": "ca-pub-9251020604377610",
     "ADSENSE_SLOT_ID": "8685530871"
   },
-  // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn).
+  // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn),
+  // SEPAY_WEBHOOK_SECRET (HMAC webhook SePay; hoặc SEPAY_API_KEY).
   // Dev: apps/api/.dev.vars (xem .dev.vars.example).
 
   "d1_databases": [

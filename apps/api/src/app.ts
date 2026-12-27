@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cors } from 'hono/cors';
 import {
+  ORDER_CODE_RE,
+  PAID_PACKAGES,
   TRACK_EVENTS,
+  findPackage,
   VIETQR_BANKS,
   checkCustomSubdomain,
   isValidInvitationCode,
@@ -18,7 +21,6 @@ import {
   FREE_PLAN_DAYS,
   FREE_QUOTA_WINDOW_MS,
   MAX_DATA_BYTES,
-  CUSTOM_SUBDOMAIN_SELLABLE,
   buildSystemData,
   checkMediaOwnership,
   claimSlug,
@@ -31,7 +33,24 @@ import {
   stripSystemFields,
   type InvitationRow,
 } from './drafts';
-import type { AppEnv, Env } from './env';
+import type { AppEnv, BuildMessage, Env } from './env';
+import {
+  adminCreditOrder,
+  cancelUnpaidOrdersStmt,
+  createOrder,
+  getOrder,
+  handleSepayTransaction,
+  latestOrder,
+  notifyOrderPaid,
+  notifyReview,
+  orderOpen,
+  orderView,
+  paidPlanOpen,
+  parseSepayPayload,
+  paymentConfigured,
+  verifySepayRequest,
+  type CreditResult,
+} from './payments';
 import { constantTimeEqual, generateOtp, hmacSha256Hex, randomCode, randomToken, sha256Hex } from './lib/crypto';
 import { ApiError, errorResponse } from './lib/errors';
 import { getMailer } from './lib/mailer';
@@ -414,15 +433,53 @@ app.post('/drafts/:code/otp/verify', async (c) => {
   return c.json({ ok: true });
 });
 
+/** Ghép + validate dữ liệu thiệp trước khi publish (dùng cho cả gói free và trả phí). */
+function validateForPublish(c: Ctx, row: InvitationRow, plan: 'free' | 'paid', expiresAt: number): void {
+  let userData: unknown;
+  try {
+    userData = JSON.parse(row.data_json);
+  } catch {
+    userData = {};
+  }
+  const merged = buildSystemData(c.env, userData, row.code, plan, expiresAt);
+  const v = validateInvitationData(merged);
+  const errors = v.ok ? [] : [...v.errors];
+  errors.push(...checkMediaOwnership(merged, row.code));
+  if (typeof merged.template === 'string' && !templateIds().has(merged.template)) {
+    errors.push('template: mẫu thiệp không tồn tại');
+  }
+  if (errors.length) {
+    throw new ApiError(422, 'invalid_data', 'Thông tin thiệp chưa đầy đủ hoặc chưa hợp lệ.', { errors });
+  }
+}
+
+/** Đẩy job build (Queue, hoặc build trực tiếp nếu không có Queue). */
+async function enqueueBuild(c: Ctx | null, env: Env, msg: BuildMessage): Promise<void> {
+  if (env.BUILD_QUEUE) {
+    try {
+      await env.BUILD_QUEUE.send(msg);
+      return;
+    } catch (e) {
+      console.error('[build] gửi Queue lỗi, build trực tiếp:', e);
+    }
+  }
+  const job = (msg.rebuild ? rebuildInvitation(env, msg.code) : buildInvitation(env, msg.code)).catch((e) =>
+    console.error('[build] build lỗi:', e),
+  );
+  const wait = c ? background(c, job) : job;
+  if (wait) await wait;
+}
+
 // POST /drafts/:code/publish (T)
+// Body: `{ plan: 'free', consent: true }` hoặc `{ plan: 'paid', days: 30, subdomain?: 'minh-lan', consent: true }`.
+// Gói trả phí: tạo đơn + chuyển thiệp sang `pending_payment`, trả `{ status, order }` (QR chuyển khoản trong `order.payment`).
 app.post('/drafts/:code/publish', async (c) => {
   await hitRateLimit(c.env.DB, `publish:ip:${clientIp(c)}`, RATE.publishPerIpDay);
   const row = await loadDraft(c);
   await turnstile(c);
   const body = await readJson(c);
-  if (body.plan === 'paid') {
-    throw new ApiError(400, 'not_implemented', 'Gói trả phí sẽ có ở giai đoạn sau.');
-  }
+  if (row.plan === 'paid' && row.status === 'failed') return retryPaidBuild(c, row);
+  if (body.plan === 'paid') return publishPaid(c, row, body);
   if (body.plan !== 'free') throw new ApiError(400, 'invalid_plan', 'Gói không hợp lệ.');
   if (body.consent !== true) {
     throw new ApiError(400, 'consent_required', 'Vui lòng đồng ý với điều khoản và chính sách quyền riêng tư.');
@@ -435,22 +492,7 @@ app.post('/drafts/:code/publish', async (c) => {
 
   const now = Date.now();
   const expiresAt = now + FREE_PLAN_DAYS * 86400_000;
-  let userData: unknown;
-  try {
-    userData = JSON.parse(row.data_json);
-  } catch {
-    userData = {};
-  }
-  const merged = buildSystemData(c.env, userData, row.code, 'free', expiresAt);
-  const v = validateInvitationData(merged);
-  const errors = v.ok ? [] : [...v.errors];
-  errors.push(...checkMediaOwnership(merged, row.code));
-  if (typeof merged.template === 'string' && !templateIds().has(merged.template)) {
-    errors.push('template: mẫu thiệp không tồn tại');
-  }
-  if (errors.length) {
-    throw new ApiError(422, 'invalid_data', 'Thông tin thiệp chưa đầy đủ hoặc chưa hợp lệ.', { errors });
-  }
+  validateForPublish(c, row, 'free', expiresAt);
 
   const used = await c.env.DB.prepare(
     `SELECT COUNT(*) AS n FROM invitations
@@ -475,23 +517,204 @@ app.post('/drafts/:code/publish', async (c) => {
     .run();
   if (upd.meta.changes !== 1) throw new ApiError(409, 'conflict', 'Trạng thái thiệp vừa thay đổi, vui lòng thử lại.');
 
-  let queued = false;
-  if (c.env.BUILD_QUEUE) {
-    try {
-      await c.env.BUILD_QUEUE.send({ code: row.code });
-      queued = true;
-    } catch (e) {
-      console.error('[publish] gửi Queue lỗi, build trực tiếp:', e);
+  await enqueueBuild(c, c.env, { code: row.code });
+  return c.json({ status: 'building' });
+});
+
+function requirePaidOpen(env: Env): void {
+  if (!paidPlanOpen(env)) throw new ApiError(400, 'not_implemented', 'Gói trả phí sẽ có ở giai đoạn sau.');
+  if (!paymentConfigured(env)) throw new ApiError(503, 'config_error', 'Máy chủ chưa cấu hình tài khoản nhận tiền.');
+}
+
+function parsePackage(days: unknown) {
+  const pkg = findPackage(days);
+  if (!pkg) {
+    throw new ApiError(400, 'invalid_days', `Số ngày phải là một trong: ${PAID_PACKAGES.map((p) => p.days).join(', ')}.`);
+  }
+  return pkg;
+}
+
+async function invitationForOrder(env: Env, code: string) {
+  return env.DB.prepare('SELECT code, status, slug, expires_at FROM invitations WHERE code = ?1')
+    .bind(code)
+    .first<{ code: string; status: string; slug: string | null; expires_at: number | null }>();
+}
+
+/**
+ * Thiệp ĐÃ thanh toán nhưng build lỗi (dữ liệu sai): chủ thiệp sửa rồi bấm tạo lại → build lại luôn,
+ * giữ nguyên gói và hạn đã mua, không tạo đơn mới.
+ */
+async function retryPaidBuild(c: Ctx, row: InvitationRow): Promise<Response> {
+  validateForPublish(c, row, 'paid', row.expires_at ?? Date.now());
+  const upd = await c.env.DB.prepare(
+    `UPDATE invitations SET status = 'building', build_error = NULL, updated_at = ?2 WHERE code = ?1 AND status = 'failed' AND plan = 'paid'`,
+  )
+    .bind(row.code, Date.now())
+    .run();
+  if (upd.meta.changes !== 1) throw new ApiError(409, 'conflict', 'Trạng thái thiệp vừa thay đổi, vui lòng thử lại.');
+  await enqueueBuild(c, c.env, { code: row.code });
+  return c.json({ status: 'building' });
+}
+
+/** Publish gói trả phí: tạo đơn, giữ tên miền riêng (nếu chọn), thiệp chờ thanh toán. */
+async function publishPaid(c: Ctx, row: InvitationRow, body: Record<string, unknown>): Promise<Response> {
+  requirePaidOpen(c.env);
+  const pkg = parsePackage(body.days);
+  if (body.consent !== true) {
+    throw new ApiError(400, 'consent_required', 'Vui lòng đồng ý với điều khoản và chính sách quyền riêng tư.');
+  }
+  if (row.status !== 'pending_payment') requireEditable(row);
+  if (row.email_verified_at === null || !row.email_norm) {
+    throw new ApiError(403, 'email_not_verified', 'Vui lòng xác minh email trước khi tạo thiệp.');
+  }
+  const now = Date.now();
+  // Đơn đã nhận một phần tiền thì không đổi gói nữa (tránh mất tiền khách) – trả lại đơn đó.
+  const open = await latestOrder(c.env.DB, row.code);
+  if (row.status === 'pending_payment' && open && open.status === 'pending' && open.paid_amount > 0) {
+    return c.json({ status: 'pending_payment', order: orderView(c.env, open, await invitationForOrder(c.env, row.code)) });
+  }
+  validateForPublish(c, row, 'paid', now + pkg.days * 86400_000);
+
+  if (body.subdomain !== undefined && body.subdomain !== null && body.subdomain !== '') {
+    if (typeof body.subdomain !== 'string') throw new ApiError(400, 'invalid_subdomain', 'Tên miền không hợp lệ.');
+    const chk = checkCustomSubdomain(body.subdomain);
+    if (!chk.ok) throw new ApiError(400, 'invalid_subdomain', chk.message, { slug: chk.slug, reason: chk.reason });
+    const r = await claimSlug(c.env.DB, row.code, chk.slug);
+    if (!r.ok) throw new ApiError(409, 'subdomain_taken', 'Tên miền này đã có người dùng.', { slug: chk.slug });
+  }
+
+  const order = await createOrder(
+    c.env.DB,
+    { invitationCode: row.code, kind: 'new', days: pkg.days, amount: pkg.price },
+    [
+      c.env.DB.prepare(
+        `UPDATE invitations SET status = 'pending_payment', submitted_at = ?2, build_error = NULL, updated_at = ?2
+          WHERE code = ?1 AND status IN ('draft', 'failed', 'pending_payment')`,
+      ).bind(row.code, now),
+    ],
+    now,
+  );
+  console.log(`[order] tạo ${order.code} thiệp ${row.code} ${pkg.days} ngày ${pkg.price}đ`);
+  return c.json({ status: 'pending_payment', order: orderView(c.env, order, await invitationForOrder(c.env, row.code)) });
+}
+
+// GET /plans – bảng giá + đã mở bán chưa (builder đọc để hiện lựa chọn gói).
+app.get('/plans', (c) =>
+  c.json(
+    { paidOpen: paidPlanOpen(c.env) && paymentConfigured(c.env), freeDays: FREE_PLAN_DAYS, packages: PAID_PACKAGES },
+    200,
+    { 'Cache-Control': 'public, max-age=60' },
+  ),
+);
+
+// GET /drafts/:code/order – đơn gần nhất của thiệp (ưu tiên đơn đang chờ).
+app.get('/drafts/:code/order', async (c) => {
+  const row = await loadDraft(c);
+  const o = await latestOrder(c.env.DB, row.code);
+  if (!o) throw new ApiError(404, 'no_order', 'Thiệp chưa có đơn thanh toán.');
+  return c.json(orderView(c.env, o, await invitationForOrder(c.env, row.code)));
+});
+
+// POST /drafts/:code/order/cancel – huỷ đơn chưa nhận tiền, thiệp chờ thanh toán quay về bản nháp để sửa tiếp.
+app.post('/drafts/:code/order/cancel', async (c) => {
+  const row = await loadDraft(c);
+  const res = await c.env.DB.batch([
+    cancelUnpaidOrdersStmt(c.env.DB, row.code),
+    c.env.DB.prepare(
+      `UPDATE invitations SET status = 'draft', updated_at = ?2
+        WHERE code = ?1 AND status = 'pending_payment'
+          AND NOT EXISTS (SELECT 1 FROM orders WHERE invitation_code = ?1 AND (status = 'pending' OR (status = 'paid' AND applied_at IS NULL)))`,
+    ).bind(row.code, Date.now()),
+  ]);
+  const pendingLeft = await c.env.DB.prepare(`SELECT 1 AS x FROM orders WHERE invitation_code = ?1 AND status = 'pending'`)
+    .bind(row.code)
+    .first();
+  if (pendingLeft) {
+    throw new ApiError(409, 'order_partially_paid', 'Đơn đã nhận một phần tiền nên không huỷ được. Vui lòng chuyển nốt phần còn thiếu hoặc liên hệ Hỷ Vui.');
+  }
+  return c.json({ ok: true, cancelled: res[0]!.meta.changes, status: res[1]!.meta.changes === 1 ? 'draft' : effectiveStatus(row) });
+});
+
+// POST /drafts/:code/orders – gia hạn / nâng cấp thiệp đã publish (giữ nguyên link). Body: `{ days }`.
+app.post('/drafts/:code/orders', async (c) => {
+  await hitRateLimit(c.env.DB, `order:ip:${clientIp(c)}`, RATE.orderPerIpHour);
+  requirePaidOpen(c.env);
+  const row = await loadDraft(c);
+  const body = await readJson(c);
+  const pkg = parsePackage(body.days);
+  if (row.status !== 'active') {
+    throw new ApiError(409, 'not_renewable', 'Chỉ gia hạn được thiệp đã tạo xong.', { status: effectiveStatus(row) });
+  }
+  const open = await latestOrder(c.env.DB, row.code);
+  if (open && orderOpen(open) && open.paid_amount > 0) {
+    return c.json(orderView(c.env, open, await invitationForOrder(c.env, row.code)));
+  }
+  const order = await createOrder(c.env.DB, { invitationCode: row.code, kind: 'renew', days: pkg.days, amount: pkg.price });
+  console.log(`[order] tạo ${order.code} gia hạn ${row.code} ${pkg.days} ngày ${pkg.price}đ`);
+  return c.json(orderView(c.env, order, await invitationForOrder(c.env, row.code)), 201);
+});
+
+// GET /orders/:code – trạng thái đơn cho trang thanh toán (poll ~3 giây). Mã đơn nằm trong nội dung CK nên
+// endpoint chỉ trả trạng thái, số tiền, thông tin chuyển khoản và link thiệp – không có dữ liệu cá nhân.
+app.get('/orders/:code', async (c) => {
+  await hitRateLimit(c.env.DB, `order-status:ip:${clientIp(c)}`, RATE.orderStatusPerIpHour);
+  const code = (c.req.param('code') ?? '').toUpperCase();
+  if (!ORDER_CODE_RE.test(code)) throw new ApiError(404, 'not_found', 'Không tìm thấy đơn.');
+  const o = await getOrder(c.env.DB, code);
+  if (!o) throw new ApiError(404, 'not_found', 'Không tìm thấy đơn.');
+  return c.json(orderView(c.env, o, await invitationForOrder(c.env, o.invitation_code)));
+});
+
+/** Sau khi đơn đủ tiền: build thiệp mới / build lại thiệp gia hạn + báo Telegram. */
+async function afterPaid(c: Ctx, credit: CreditResult): Promise<void> {
+  const o = credit.order;
+  if (!o) return;
+  if (credit.applied) {
+    if (credit.invitationStatus === 'building') await enqueueBuild(c, c.env, { code: o.invitation_code });
+    else if (credit.invitationStatus === 'active') await enqueueBuild(c, c.env, { code: o.invitation_code, rebuild: true });
+  }
+  if (credit.becamePaid) {
+    const p = notifyOrderPaid(c.env, o, credit.applied ? credit.invitationStatus : undefined);
+    const w = background(c, p);
+    if (w) await w;
+  }
+}
+
+// POST /webhooks/sepay – SePay báo giao dịch (https://developer.sepay.vn/vi/sepay-webhooks/tich-hop-webhook).
+// Xác thực HMAC (hoặc API key) → chống trùng theo `id` → cộng tiền vào đơn theo `code` → trả verdict:
+// `{ success: true }` chỉ khi giao dịch này đã cộng vào một đơn hợp lệ; `false` = cần duyệt tay (không retry).
+app.post('/webhooks/sepay', async (c) => {
+  const raw = await c.req.text();
+  if (raw.length > 64 * 1024) return c.json({ success: false, message: 'payload_too_large' }, 413);
+  const auth = await verifySepayRequest(c.env, c.req.raw.headers, raw);
+  if (!auth.ok) {
+    console.warn(`[sepay] từ chối webhook: ${auth.reason}`);
+    if (auth.status === 404) return errorResponse(c, new ApiError(404, 'not_found', 'Không tìm thấy.'));
+    return c.json({ success: false, message: 'Unauthorized' }, 401);
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return c.json({ success: false, message: 'invalid_json' }, 400);
+  }
+  const p = parseSepayPayload(body);
+  if (!p) return c.json({ success: false, message: 'invalid_payload' }, 400);
+
+  const outcome = await handleSepayTransaction(c.env, p, raw);
+  console.log(
+    `[sepay] id=${p.id} amount=${typeof p.transferAmount === 'number' ? p.transferAmount : '?'} order=${outcome.orderCode ?? '-'} ` +
+      `verdict=${outcome.verdict}${outcome.note ? `/${outcome.note}` : ''}${outcome.duplicate ? ' (lặp)' : ''}`,
+  );
+  if (!outcome.duplicate) {
+    if (outcome.credit) await afterPaid(c, outcome.credit);
+    // Chỉ báo duyệt tay cho tiền VÀO không khớp (tiền ra không liên quan đơn hàng).
+    if (!outcome.success && p.transferType === 'in') {
+      const w = background(c, notifyReview(c.env, p, outcome));
+      if (w) await w;
     }
   }
-  if (!queued) {
-    const wait = background(
-      c,
-      buildInvitation(c.env, row.code).catch((e) => console.error('[publish] build lỗi:', e)),
-    );
-    if (wait) await wait;
-  }
-  return c.json({ status: 'building' });
+  return c.json({ success: outcome.success });
 });
 
 // GET /drafts/:code/subdomain?name=Minh Lan – kiểm tra tên miền đặt theo tên (gói trả phí).
@@ -510,7 +733,7 @@ app.get('/drafts/:code/subdomain', async (c) => {
   const suggestions = candidates.filter((_, i) => !taken[i]).slice(0, 5);
 
   const name = (c.req.query('name') ?? '').slice(0, 100);
-  const base = { current: row.slug ?? undefined, sellable: CUSTOM_SUBDOMAIN_SELLABLE, suggestions };
+  const base = { current: row.slug ?? undefined, sellable: paidPlanOpen(c.env) && paymentConfigured(c.env), suggestions };
   if (!name.trim()) return c.json(base);
   const chk = checkCustomSubdomain(name);
   if (!chk.ok) {
@@ -629,6 +852,44 @@ app.post('/admin/subdomain', async (c) => {
   return c.json({ code, slug, url: publishedUrl(c.env, code, slug), rebuild });
 });
 
+// POST /admin/orders/:code/confirm – xác nhận tay tiền đã vào tài khoản cho một đơn (webhook không khớp được:
+// sai nội dung CK, chuyển sau hạn, đơn đã huỷ…). Body: `{ "amount": 30000 }` (số tiền thực nhận, VND).
+// Đi qua cùng đường cộng tiền với webhook: đủ tiền → đơn `paid`, cộng ngày, build thiệp.
+app.post('/admin/orders/:code/confirm', async (c) => {
+  await requireAdmin(c);
+  const code = (c.req.param('code') ?? '').toUpperCase();
+  if (!ORDER_CODE_RE.test(code)) throw new ApiError(400, 'invalid_code', 'Mã đơn không hợp lệ.');
+  const body = await readJson(c, 4 * 1024);
+  const amount = body.amount;
+  if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0 || amount > 100_000_000) {
+    throw new ApiError(400, 'invalid_amount', 'Cần `amount` là số tiền VND (số nguyên dương).');
+  }
+  const credit = await adminCreditOrder(c.env, code, amount);
+  if (!credit.order) throw new ApiError(404, 'not_found', 'Không tìm thấy đơn.');
+  console.log(`[admin] confirm ${code} +${amount} credited=${credit.credited} paid=${credit.becamePaid} applied=${credit.applied}`);
+  await afterPaid(c, credit);
+  return c.json({
+    credited: credit.credited,
+    becamePaid: credit.becamePaid,
+    applied: credit.applied,
+    order: orderView(c.env, credit.order, await invitationForOrder(c.env, credit.order.invitation_code)),
+  });
+});
+
+// GET /admin/payments?verdict=unmatched – giao dịch SePay gần đây (mặc định: chưa khớp đơn, cần duyệt).
+app.get('/admin/payments', async (c) => {
+  await requireAdmin(c);
+  const verdict = c.req.query('verdict') ?? 'unmatched';
+  const rows = await c.env.DB.prepare(
+    `SELECT id, received_at, gateway, account_number, code, transfer_type, amount, reference_code, transaction_date,
+            order_code, verdict, success, note
+       FROM sepay_events WHERE (?1 = 'all' OR verdict = ?1) ORDER BY received_at DESC LIMIT 100`,
+  )
+    .bind(verdict)
+    .all();
+  return c.json({ events: rows.results });
+});
+
 // POST /admin/notify-test – gửi thử tổng kết hôm qua qua Telegram (kiểm tra secret bot).
 app.post('/admin/notify-test', async (c) => {
   await requireAdmin(c);
@@ -645,6 +906,7 @@ app.get('/drafts/:code/status', async (c) => {
   const status = effectiveStatus(row);
   return c.json({
     status,
+    plan: row.plan,
     publishedUrl: status === 'active' ? publishedUrl(c.env, row.code, row.slug) : undefined,
     expiresAt: iso(row.expires_at),
     error: row.status === 'failed' ? (row.build_error ?? undefined) : undefined,
