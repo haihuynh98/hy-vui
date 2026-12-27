@@ -20,6 +20,20 @@ describe('buildSystemData – tên khách mời riêng bị ép tắt', () => {
   });
 });
 
+describe('buildSystemData – AdSense chỉ cho gói free', () => {
+  const env = { ADSENSE_CLIENT_ID: 'ca-pub-1234567890123456', ADSENSE_SLOT_ID: '9876543210' } as Env;
+  it('free + đủ ID → có; paid / thiếu ID → không; client không tự đặt được', () => {
+    const free = buildSystemData(env, { template: 'toi-gian' }, 'abc1234', 'free', 0);
+    expect(free.adsenseClientId).toBe('ca-pub-1234567890123456');
+    expect(free.adsenseSlotId).toBe('9876543210');
+    const paid = buildSystemData(env, { template: 'toi-gian', adsenseClientId: 'ca-pub-1111111111', adsenseSlotId: '123456' }, 'abc1234', 'paid', 0);
+    expect(paid).not.toHaveProperty('adsenseClientId');
+    expect(paid).not.toHaveProperty('adsenseSlotId');
+    const noSlot = buildSystemData({ ADSENSE_CLIENT_ID: env.ADSENSE_CLIENT_ID } as Env, { template: 'toi-gian' }, 'abc1234', 'free', 0);
+    expect(noSlot).not.toHaveProperty('adsenseClientId');
+  });
+});
+
 describe('media.og trong kiểm tra quyền sở hữu media', () => {
   it('collectMediaUrls gồm cả ảnh chia sẻ og', () => {
     const data = { media: { hero: { url: '/media/abc1234/hero.webp' }, og: { url: '/media/abc1234/og-1.jpg' }, sessions: [], gallery: [] } };

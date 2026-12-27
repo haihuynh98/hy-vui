@@ -1,0 +1,63 @@
+{
+  "id": "hop-ky-vat",
+  "name": "Hộp kỷ vật",
+  "description": "Chiếc hộp nhung cất trầu cau, đồng hồ quả quýt, máy ảnh phim, phong bao – chạm từng món để mở từng phần thiệp.",
+  "palettes": [
+    {
+      "id": "co-vit",
+      "name": "Xanh cổ vịt",
+      "colors": {
+        "bg": "#12474A",
+        "deep": "#082729",
+        "on": "#F6EDDC",
+        "card": "#F8F1E3",
+        "ink": "#22302F",
+        "muted": "#66665B",
+        "ph": "#E7DDC8",
+        "ph2": "#DACDB3",
+        "accent": "#A5372B",
+        "gold": "#D2AC69"
+      }
+    },
+    {
+      "id": "man-chin",
+      "name": "Mận chín",
+      "colors": {
+        "bg": "#5B1D3A",
+        "deep": "#2B0B1B",
+        "on": "#F9ECE2",
+        "card": "#FBF2E9",
+        "ink": "#33202A",
+        "muted": "#73606A",
+        "ph": "#EDDDD5",
+        "ph2": "#E1CBC4",
+        "accent": "#8E2446",
+        "gold": "#D9B07A"
+      }
+    },
+    {
+      "id": "tram-huong",
+      "name": "Trầm hương",
+      "colors": {
+        "bg": "#5A3B27",
+        "deep": "#2A190F",
+        "on": "#F8EBD9",
+        "card": "#FAF2E4",
+        "ink": "#33261D",
+        "muted": "#6F6153",
+        "ph": "#EADBC4",
+        "ph2": "#DDC9AC",
+        "accent": "#96401F",
+        "gold": "#D8AE6A"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "calendar", "invitation", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 16 },
+  "fonts": ["Italianno", "EB Garamond"],
+  "order": 120,
+  "cover": { "variant": "fold" },
+  "ambient": "none",
+  "layout": "single",
+  "og": { "bg": "bg", "panel": "card", "ink": "ink", "title": "accent", "muted": "muted", "accent": "accent", "line": "gold", "decor": "gold", "frame": "double", "motif": "hy", "kicker": "Mở hộp kỷ vật của hai đứa mình", "display": { "family": "Italianno", "weight": 400 }, "body": { "family": "EB Garamond", "weight": 500 } }
+}

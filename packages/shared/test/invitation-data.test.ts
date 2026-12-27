@@ -156,9 +156,12 @@ describe('validateInvitationData – giới hạn và an toàn', () => {
     expect(errs).toContain('events[1].id: bị trùng');
   });
 
-  it('ga4MeasurementId / adsenseClientId đúng định dạng', () => {
-    expect(validateInvitationData({ ...minimal(), ga4MeasurementId: 'G-ABC123', adsenseClientId: 'ca-pub-1234567890123456' }).ok).toBe(true);
-    const errs = errorsOf({ ...minimal(), ga4MeasurementId: "G-1');alert(1)//", adsenseClientId: 'pub-1' });
+  it('ga4MeasurementId / adsenseClientId / adsenseSlotId đúng định dạng', () => {
+    expect(
+      validateInvitationData({ ...minimal(), ga4MeasurementId: 'G-ABC123', adsenseClientId: 'ca-pub-1234567890123456', adsenseSlotId: '1234567890' }).ok,
+    ).toBe(true);
+    const errs = errorsOf({ ...minimal(), ga4MeasurementId: "G-1');alert(1)//", adsenseClientId: 'pub-1', adsenseSlotId: '12" onload="x' });
+    expect(errs).toContain('adsenseSlotId: chỉ gồm số');
     expect(errs).toContain('ga4MeasurementId: dạng G-XXXXXXX');
     expect(errs).toContain('adsenseClientId: dạng ca-pub-<số>');
   });
@@ -205,6 +208,18 @@ describe('countImages', () => {
   it('đếm hero + sessions + gallery', () => {
     const media: InvitationData['media'] = { hero: img(0), sessions: [{ title: 'a', images: [img(1), img(2)] }], gallery: [img(3)] };
     expect(countImages(media)).toBe(4);
+  });
+});
+
+describe('validateInvitationData – autoScroll', () => {
+  it('giữ true, bỏ false/thiếu, báo lỗi khi không phải boolean', () => {
+    const on = validateInvitationData({ ...minimal(), autoScroll: true });
+    expect(on.ok && on.data.autoScroll).toBe(true);
+    for (const autoScroll of [false, undefined, null]) {
+      const r = validateInvitationData({ ...minimal(), autoScroll });
+      expect(r.ok && !('autoScroll' in r.data)).toBe(true);
+    }
+    expect(errorsOf({ ...minimal(), autoScroll: 'yes' })).toContain('autoScroll: phải là true/false');
   });
 });
 

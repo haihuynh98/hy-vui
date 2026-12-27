@@ -171,6 +171,8 @@ export interface InvitationData {
   /** Lời cảm ơn (văn bản thuần, xuống dòng được giữ). */
   thanks?: string;
   music?: MusicInfo;
+  /** Tự cuộn thiệp từ từ ngay khi khách mở (nút cuộn luôn có; đây chỉ là trạng thái ban đầu). Mặc định tắt. */
+  autoScroll?: boolean;
   plan: InvitationPlan;
   /** Thời điểm hết hạn, ISO 8601. */
   expiresAt: string;
@@ -178,8 +180,10 @@ export interface InvitationData {
   invitationCode: string;
   /** GA4 measurement id `G-XXXXXXX` của nền tảng. Bỏ trống → không nạp gtag. */
   ga4MeasurementId?: string;
-  /** AdSense client `ca-pub-…` (chỉ gói free; giai đoạn 3 mới chèn quảng cáo). */
+  /** AdSense client `ca-pub-…` của nền tảng (chỉ gói free). Thiếu → không có banner quảng cáo. */
   adsenseClientId?: string;
+  /** Mã ad unit (data-ad-slot, chỉ gồm số) của banner cuối thiệp. Cần đi cùng `adsenseClientId`. */
+  adsenseSlotId?: string;
   /** Cờ tính năng (mặc định tắt hết). */
   features?: InvitationFeatures;
   /** Danh sách khách mời có tên riêng (chỉ dùng khi `features.guestNames === true`). Tối đa 300. */
@@ -276,6 +280,7 @@ export function normalizeIsoDateTime(value: string): string | null {
 
 const GA4_RE = /^G-[A-Z0-9]{4,20}$/;
 const ADSENSE_RE = /^ca-pub-\d{10,20}$/;
+const ADSENSE_SLOT_RE = /^\d{6,20}$/;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const DIGITS_RE = /^\d+$/;
 
@@ -610,6 +615,10 @@ export function validateInvitationData(input: unknown): ValidationResult<Invitat
   const thanks = c.optStr(input, 'thanks', root, L.thanks);
   if (thanks) data.thanks = thanks;
   if (music) data.music = music;
+  if (input.autoScroll !== undefined && input.autoScroll !== null) {
+    if (typeof input.autoScroll !== 'boolean') c.err('autoScroll', 'phải là true/false');
+    else if (input.autoScroll) data.autoScroll = true;
+  }
   if (input.ga4MeasurementId !== undefined && input.ga4MeasurementId !== null && input.ga4MeasurementId !== '') {
     if (typeof input.ga4MeasurementId !== 'string' || !GA4_RE.test(input.ga4MeasurementId)) {
       c.err('ga4MeasurementId', 'dạng G-XXXXXXX');
@@ -619,6 +628,11 @@ export function validateInvitationData(input: unknown): ValidationResult<Invitat
     if (typeof input.adsenseClientId !== 'string' || !ADSENSE_RE.test(input.adsenseClientId)) {
       c.err('adsenseClientId', 'dạng ca-pub-<số>');
     } else data.adsenseClientId = input.adsenseClientId;
+  }
+  if (input.adsenseSlotId !== undefined && input.adsenseSlotId !== null && input.adsenseSlotId !== '') {
+    if (typeof input.adsenseSlotId !== 'string' || !ADSENSE_SLOT_RE.test(input.adsenseSlotId)) {
+      c.err('adsenseSlotId', 'chỉ gồm số');
+    } else data.adsenseSlotId = input.adsenseSlotId;
   }
 
   // features / guests (tên khách mời riêng – tính năng ẩn)

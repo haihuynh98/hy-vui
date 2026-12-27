@@ -8,12 +8,13 @@
  * - Turnstile: chỉ kiểm tra có header `CF-Turnstile-Response`.
  * - OTP: in ra console; mặc định luôn là `MOCK_OTP` (123456) cho dễ test.
  * - Publish: `building` → `active` sau `MOCK_BUILD_MS` (3 giây). `MOCK_FAIL_BUILD=1` để giả lập lỗi build.
- * - `MOCK_SEED_ACTIVE=1`: tạo sẵn một thiệp đã xuất bản (in link sửa ra console) để xem màn quản lý + lượt xem.
+ * - `MOCK_SEED_ACTIVE=1` (kèm `MOCK_SEED_TEMPLATE=<id mẫu>` nếu muốn): tạo sẵn một thiệp đã xuất bản (in link sửa ra console) để xem màn quản lý + lượt xem.
  * - `MOCK_PAID=1`: mở gói trả phí. Giả lập tiền vào: `curl -XPOST localhost:8788/mock/pay/<MÃ ĐƠN> -d '{"amount":30000}'`.
  * - Phục vụ luôn `/media/<mã>/<tên>` (Vite dev server proxy `/media` sang đây cho khung xem trước).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import {
   PAID_PACKAGES,
   PRICE_PER_DAY,
@@ -25,7 +26,7 @@ import {
   VIETQR_BANKS,
   type InvitationData,
 } from '@wedding/shared';
-import { listTemplates } from '@wedding/templates';
+import { listTemplates, sampleData } from '@wedding/templates';
 
 const PORT = Number(process.env.PORT ?? 8788);
 const OTP = process.env.MOCK_OTP ?? '123456';
@@ -422,16 +423,19 @@ server.listen(PORT, () => {
   if (process.env.MOCK_SEED_ACTIVE === '1') {
     const code = newCode();
     const editToken = randomBytes(32).toString('base64url');
+    const sample = sampleData(process.env.MOCK_SEED_TEMPLATE ?? listTemplates()[0]!.id);
+    const hero = readFileSync(new URL('../public/demo/couple.webp', import.meta.url));
+    sample.media = { hero: { key: `media/${code}/hero-demo.webp`, url: `/media/${code}/hero-demo.webp` }, sessions: [], gallery: [] };
     drafts.set(code, {
       code,
       tokenHash: sha(editToken),
       status: 'active',
       plan: 'free',
-      data: { template: listTemplates()[0]!.id },
+      data: sample,
       email: 'demo@example.com',
       emailVerified: true,
       expiresAt: new Date(Date.now() + 10 * 86400_000).toISOString(),
-      media: new Map(),
+      media: new Map([['hero-demo.webp', { type: 'image/webp', body: hero }]]),
     });
     console.log(`  ↳ Thiệp mẫu đã xuất bản: http://localhost:5173/edit/${code}#${editToken}`);
   }

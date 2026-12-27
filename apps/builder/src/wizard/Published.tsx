@@ -15,6 +15,7 @@ import { SiteFooter, SiteHeader } from '../components/SiteHeader';
 import { Alert, CopyButton, copyText } from '../components/ui';
 import { InvitationStats } from './InvitationStats';
 import { PaymentPanel } from './PaymentPanel';
+import { ShareCards } from './ShareCards';
 
 const POLL_MS = 2000;
 const POLL_TIMEOUT_MS = 3 * 60_000;
@@ -177,6 +178,7 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
           </p>
         )}
         <RenewBox auth={auth} plan={st.plan} onPaid={onPaid} />
+        <ShareCards auth={auth} url={url} expiresAt={st.expiresAt} />
         <InvitationStats auth={auth} />
         <div className="success-actions">
           <a href={url} target="_blank" rel="noopener" className="btn btn-ghost">

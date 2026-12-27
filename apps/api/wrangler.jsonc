@@ -34,7 +34,12 @@
     "PAY_BANK": "",
     "PAY_ACCOUNT_NUMBER": "",
     "PAY_ACCOUNT_NAME": "",
-    "PAY_MEMO_PREFIX": ""
+    "PAY_MEMO_PREFIX": "",
+    // Banner Google AdSense cuối thiệp gói miễn phí (công khai, không phải secret).
+    // Điền cả hai thì thiệp free build sau đó mới có quảng cáo; để trống = tắt. Thiệp cũ: POST /admin/rebuild.
+    // ADSENSE_CLIENT_ID dạng "ca-pub-1234567890123456"; ADSENSE_SLOT_ID là data-ad-slot của ad unit hiển thị.
+    "ADSENSE_CLIENT_ID": "ca-pub-9251020604377610",
+    "ADSENSE_SLOT_ID": "8685530871"
   },
   // Secrets (wrangler secret put): TURNSTILE_SECRET, OTP_PEPPER, RESEND_API_KEY (tuỳ chọn),
   // SEPAY_WEBHOOK_SECRET (HMAC webhook SePay; hoặc SEPAY_API_KEY).

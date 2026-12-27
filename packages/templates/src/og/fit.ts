@@ -58,3 +58,23 @@ export function fitTitle(measure: MeasureFn, groom: string, bride: string, box: 
   const size = Math.max(box.minSize, pick.size);
   return { size, lines: pick.lines.map((l) => ellipsize(measure, l, box.maxWidth, size)) };
 }
+
+/** Xuống dòng theo từ cho vừa `maxWidth`, tối đa `maxLines` dòng (dòng cuối cắt "…" nếu còn thừa chữ). */
+export function wrapText(measure: MeasureFn, text: string, maxWidth: number, size: number, maxLines: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  while (words.length) {
+    const next = cur ? `${cur} ${words[0]}` : words[0]!;
+    if (!cur || measure(next, size) <= maxWidth) {
+      cur = next;
+      words.shift();
+    } else {
+      if (lines.length === maxLines - 1) break;
+      lines.push(cur);
+      cur = '';
+    }
+  }
+  if (cur) lines.push(words.length ? `${cur} ${words.join(' ')}` : cur);
+  return lines.map((l) => ellipsize(measure, l, maxWidth, size));
+}
