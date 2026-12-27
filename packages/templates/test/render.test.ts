@@ -110,6 +110,42 @@ describe.each(IDS)('render mẫu %s', (id) => {
     expect(paid).not.toContain('ADSENSE_SLOT');
   });
 
+  it('banner AdSense cuối thiệp: chỉ gói free có đủ ID, script nạp sau khi mở thiệp', () => {
+    const ads = { adsenseClientId: 'ca-pub-1234567890123456', adsenseSlotId: '9876543210' };
+    const free = render({ ...sampleData(id), ...ads });
+    const body = markup(free);
+    expect(body).toContain('<ins class="adsbygoogle sh-ad-unit"');
+    expect(body).toContain('data-ad-client="ca-pub-1234567890123456"');
+    expect(body).toContain('data-ad-slot="9876543210"');
+    // Banner nằm sau hộp mừng cưới và ngay trước chân trang, không nằm trong màn mở thiệp.
+    expect(body.indexOf('class="sh-ad"')).toBeGreaterThan(body.indexOf('class="sh-gift'));
+    expect(body.indexOf('class="sh-ad"')).toBeLessThan(body.indexOf('class="sh-footer"'));
+    expect(body.indexOf('class="sh-ad"')).toBeGreaterThan(body.indexOf('id="sh-cover"'));
+    // Không nạp script AdSense ngay khi tải trang: chỉ định nghĩa shAds, runtime gọi sau khi mở thiệp.
+    expect(free).not.toContain('<script async src="https://pagead2');
+    expect(free).toContain('window.shAds=function(){');
+    expect(free).toContain('adsbygoogle.js?client=ca-pub-1234567890123456');
+    expect(free).toContain('if(window.shAds)window.shAds()');
+
+    for (const noAd of [
+      render({ ...sampleData(id), ...ads, plan: 'paid' }),
+      render({ ...sampleData(id), adsenseClientId: ads.adsenseClientId }),
+      render({ ...sampleData(id), ...ads }, { preview: true }),
+      render(sampleData(id)),
+    ]) {
+      expect(noAd).not.toContain('adsbygoogle sh-ad-unit');
+      expect(noAd).not.toContain('window.shAds=');
+    }
+    // Dữ liệu bẩn (không qua validator) vẫn không chèn được thuộc tính.
+    expect(render({ ...sampleData(id), adsenseClientId: 'ca-pub-1" onload="x', adsenseSlotId: '1' })).not.toContain('class="sh-ad"');
+  });
+
+  it('wizard xem trước: khung giữ chỗ quảng cáo cho gói free', () => {
+    expect(render(sampleData(id), { preview: true, adPlaceholder: true })).toContain('sh-ad--preview');
+    expect(render({ ...sampleData(id), plan: 'paid' }, { preview: true, adPlaceholder: true })).not.toContain('class="sh-ad');
+    expect(render(sampleData(id), { preview: true })).not.toContain('sh-ad--preview');
+  });
+
   it('kết quả xác định (cùng input → cùng output)', () => {
     expect(render(sampleData(id))).toBe(render(sampleData(id)));
   });

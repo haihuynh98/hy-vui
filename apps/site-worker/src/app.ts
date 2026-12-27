@@ -18,17 +18,27 @@ const MEDIA_NAME_RE = /^[a-z0-9-]{1,40}\.(webp|avif|jpg|mp3)$/;
  * font từ Google Fonts, QR từ img.vietqr.io (ảnh https), GA4 (googletagmanager) khi có.
  * Cloudflare Web Analytics (tự chèn beacon static.cloudflareinsights.com, gửi về cloudflareinsights.com) được phép.
  * Ảnh/nhạc người dùng có thể là `https://…` bất kỳ (validator cho phép) nên img/media-src mở `https:`.
+ * AdSense (banner cuối thiệp gói free) cần script/iframe/kết nối tới các host Google bên dưới
+ * (theo hướng dẫn CSP của AdSense); thiệp trả phí không có thẻ quảng cáo nên không nạp gì.
  */
+const ADS_SCRIPT =
+  'https://pagead2.googlesyndication.com https://*.googlesyndication.com https://partner.googleadservices.com https://*.googleadservices.com https://tpc.googlesyndication.com https://www.googletagservices.com https://adservice.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com';
+const ADS_FRAME =
+  'https://googleads.g.doubleclick.net https://*.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://www.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com';
+const ADS_CONNECT =
+  'https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google https://fundingchoicesmessages.google.com';
+
 export function contentSecurityPolicy(builderOrigin?: string): string {
   const ancestors = ["'self'", builderOrigin].filter(Boolean).join(' ');
   return [
     "default-src 'none'",
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com " + ADS_SCRIPT,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com",
+    "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com " + ADS_CONNECT,
+    `frame-src ${ADS_FRAME}`,
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

@@ -28,6 +28,11 @@ export interface RenderOptions {
    * ở chân thiệp (mở tab mới) và favicon Hỷ Vui (`<platformUrl>/favicon.svg`, `/apple-touch-icon.png`).
    */
   platformUrl?: string;
+  /**
+   * Chỉ có tác dụng cùng `preview`: hiện khung giữ chỗ "Quảng cáo" ở cuối thiệp gói miễn phí,
+   * để người tạo thiệp thấy trước vị trí banner. Wizard bật; ảnh demo/thumbnail không bật.
+   */
+  adPlaceholder?: boolean;
 }
 
 /** Origin mặc định của nền tảng (builder). */
@@ -140,7 +145,7 @@ export interface OgSpec {
 /** Dữ liệu đã chuẩn bị sẵn cho component (đã sắp xếp, cắt theo giới hạn mẫu). */
 export interface RenderContext {
   data: InvitationData;
-  opts: Required<Pick<RenderOptions, 'preview' | 'skipCover' | 'platformUrl'>> & { baseUrl: string | null };
+  opts: Required<Pick<RenderOptions, 'preview' | 'skipCover' | 'platformUrl' | 'adPlaceholder'>> & { baseUrl: string | null };
   manifest: ThemeManifest;
   groom: PersonInfo;
   bride: PersonInfo;

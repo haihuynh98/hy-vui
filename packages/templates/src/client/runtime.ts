@@ -191,7 +191,8 @@ if(asBtn){
 /* ---------- Màn mở thiệp ---------- */
 var cover=$('sh-cover'),openBtn=$('sh-open'),COVER_MS={classic:0,envelope:1400,doors:1150,fold:1050,film:2450,seal:750};
 /* Tự chạy khi chủ thiệp bật; không tự chạy trong khung xem trước hay khi khách chọn giảm chuyển động. */
-function afterOpen(){fxInit();if(D.autoScroll&&!D.preview&&!RM)asSet(true,AS_HOLD)}
+/* shAds: banner AdSense gói free (components/section.ts) – chỉ nạp sau khi mở thiệp. */
+function afterOpen(){fxInit();if(window.shAds)window.shAds();if(D.autoScroll&&!D.preview&&!RM)asSet(true,AS_HOLD)}
 if(cover&&openBtn){
   root.classList.add('sh-locked');
   try{openBtn.focus({preventScroll:true})}catch(e){}
