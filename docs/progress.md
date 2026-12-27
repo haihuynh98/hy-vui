@@ -1,5 +1,15 @@
 # Tiến độ Hỷ Vui (trước đây Song Hỷ) – cập nhật 11/12/2026
 
+## 27/12 – bộ ảnh thiệp gửi Zalo
+
+- Trang sau khi tạo thiệp có nút "Tạo ảnh thiệp": hai ảnh dọc 2160×3024 (5:7) theo mẫu + bảng màu, gồm "Thiệp mời"
+  (ảnh cưới, tên, ngày, tiệc chính) và "Lịch trình" (hai họ, các lễ), đều có mã QR mở thiệp. Vẽ trên trình duyệt, không upload.
+- Vẽ: `packages/templates/src/og/card.ts` (dùng chung font, màu, hoạ tiết khai báo trong `manifest.og`, mẫu mới tự có ảnh).
+  Xem mọi mẫu: `node packages/templates/scripts/render-card.mjs --out /tmp/card [--photo anh.webp] [--long]`.
+- Gói miễn phí có dòng "Tạo thiệp cưới online tại hyvui.com"; gói trả phí không có.
+- Site-worker: `/media/…` thêm `Access-Control-Allow-Origin: *` để builder đọc được ảnh cưới vào canvas.
+- Sự kiện GA4 của builder: `share_card_create`, `share_card_download`, `share_card_share`.
+
 ## 15/12 – tên miền thiệp theo tên cô dâu chú rể (gói trả phí)
 
 - D1 migration `0003_custom_subdomain.sql`: cột `invitations.slug` (UNIQUE). `code` ngẫu nhiên vẫn là khoá chính (media, link sửa, thống kê); `slug` là subdomain thứ hai trỏ về cùng thiệp, `code` và `slug` không được trùng nhau.
@@ -25,6 +35,15 @@
 - Email: `MAIL_FROM` = `no-reply@hyvui.com`, trang chính sách ghi `hotro@hyvui.com` – chưa có hộp thư/Email Routing.
 - DNS `AAAA * 100::` proxied và Email Routing `hotro@hyvui.com` → Gmail đã bật (11/12). Đã kiểm tra: mọi địa chỉ mới 200, địa chỉ cũ 301/308 đúng, trang tin tức hitechviet.vn nguyên vẹn.
 - Thiệp demo: `ngoclythanhvan` (mẫu Rượu vang, gói paid demo) – `scripts/seed-demo.mjs`.
+
+## 23/12 – hai mẫu mới: Hộp kỷ vật, Vở ô ly (tổng 13 mẫu)
+
+- `hop-ky-vat`: hộp nhung buộc nơ, bên trong là trầu cau, đồng hồ quả quýt (chỉ đúng giờ lễ đầu tiên), máy ảnh phim, phong bao,
+  băng cassette (bật nhạc); chạm mỗi món nhảy tới mục tương ứng. Bảng màu: Xanh cổ vịt, Mận chín, Trầm hương.
+- `vo-o-ly`: quyển vở có nhãn vở, giấy ô ly, đôi uyên ương áo dài đi xe máy tự vẽ nét khi mở, lịch lễ dạng thời khoá biểu.
+  Bảng màu: Mực tím, Mực xanh, Phấn trắng bảng xanh.
+- Lấy cảm hứng từ hướng "bàn kỷ vật" và "vẽ tay" của các nền tảng khác; hình vẽ, bố cục, câu chữ, mã nguồn đều tự làm.
+- Engine: bỏ chú thích CSS khi render; `scheduleCards` nhận `icon(kind)`; hai mẫu này có mức dung lượng HTML riêng (68/66 KB).
 
 ## 11/12 – link chân thiệp, ảnh chia sẻ theo mẫu (og:image), favicon Hỷ Vui
 

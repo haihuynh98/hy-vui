@@ -128,6 +128,22 @@ export function StepThanks() {
         )}
         <UploadList filter={(x) => x.target === 'music'} />
       </section>
+
+      <section className="card">
+        <h2 className="card-title">Tự động cuộn</h2>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!state.data.autoScroll}
+            onChange={(e) => dispatch({ type: 'setAutoScroll', value: e.target.checked })}
+          />
+          <span>Tự động cuộn thiệp khi khách vừa mở</span>
+        </label>
+        <p className="field-hint">
+          Thiệp trôi từ từ xuống và dừng vài giây ở đầu mỗi phần. Khách bấm nút tạm dừng ở góc màn hình hoặc tự vuốt để dừng. Nếu
+          không bật, thiệp đứng yên và khách có thể bấm nút phát để bắt đầu cuộn.
+        </p>
+      </section>
     </div>
   );
 }

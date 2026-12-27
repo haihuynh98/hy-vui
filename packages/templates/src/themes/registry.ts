@@ -27,3 +27,7 @@ export { demSao } from './dem-sao/theme';
 export { vuonTranh } from './vuon-tranh/theme';
 
 export { chiaDoi } from './chia-doi/theme';
+
+export { hopKyVat } from './hop-ky-vat/theme';
+
+export { voOLy } from './vo-o-ly/theme';

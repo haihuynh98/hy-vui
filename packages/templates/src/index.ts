@@ -29,7 +29,20 @@ export {
   type OgFontRequest,
 } from './og/model';
 export { drawOgCard, type OgCanvas } from './og/draw';
-export { fitTitle, fitSize, ellipsize, type MeasureFn, type TitleFit } from './og/fit';
+export {
+  cardModel,
+  cardText,
+  drawCard,
+  CARD_HEIGHT,
+  CARD_KINDS,
+  CARD_WIDTH,
+  type CardCanvas,
+  type CardKind,
+  type CardModel,
+  type CardPhoto,
+  type CardQr,
+} from './og/card';
+export { fitTitle, fitSize, ellipsize, wrapText, type MeasureFn, type TitleFit } from './og/fit';
 export type {
   RenderOptions,
   ThemeManifest,

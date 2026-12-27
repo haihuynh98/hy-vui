@@ -72,6 +72,7 @@ function clientData(ctx: RenderContext) {
     target: ctx.countdownTarget,
     couple: `${n.groom} & ${n.bride}`,
     ambient: ctx.ambient,
+    autoScroll: ctx.data.autoScroll === true || undefined,
     guests: guestMap(ctx),
     events: ctx.events.flatMap((e) => {
       const start = parseVnDate(e.startsAt);
@@ -149,11 +150,16 @@ export function render(data: InvitationData, opts: RenderOptions = {}): string {
   const split = theme.manifest.layout === 'split';
   const adHtml = adBanner(ctx);
   const css = scaleFontSizes(
-    BASE_CSS +
+    (
+      BASE_CSS +
       (coverHtml.value ? COVER_CSS[ctx.coverVariant] ?? '' : '') +
       (split ? SPLIT_CSS : '') +
       (adHtml.value ? AD_CSS : '') +
-      theme.css,
+      theme.css
+    ).replace(
+      /\/\*[^]*?\*\//g, // chú thích trong CSS chỉ dành cho người đọc mã nguồn
+      '',
+    ),
   );
 
   const doc = html`<!doctype html>

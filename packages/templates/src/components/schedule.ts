@@ -27,6 +27,8 @@ export interface ScheduleOptions {
   lunar?: boolean;
   /** Chữ trước ngày âm, mặc định "Tức ngày". */
   lunarPrefix?: string;
+  /** Hình minh hoạ đầu thẻ theo loại sự kiện (SVG tĩnh của theme). */
+  icon?: (kind: WeddingEvent['kind']) => SafeHtml;
 }
 
 /** Danh sách thẻ sự kiện; rỗng nếu không có sự kiện. */
@@ -35,7 +37,7 @@ export function scheduleCards(ctx: RenderContext, o: ScheduleOptions = {}): Safe
   return html`<div class="sh-events">${ctx.events.map((ev) => {
     const ms = parseVnDate(ev.startsAt);
     const p = ms === null ? null : vnParts(ms);
-    return html`<article class="sh-ev"><p class="sh-ev-lbl">${eventTitle(ev)}</p><p class="sh-ev-time">${
+    return html`<article class="sh-ev">${o.icon?.(ev.kind)}<p class="sh-ev-lbl">${eventTitle(ev)}</p><p class="sh-ev-time">${
       p ? fmtTime(p) : '--:--'
     }</p>${p ? html`<p class="sh-ev-date">${p.weekday}, ${fmtDate(p)}</p>` : ''}${
       ms !== null && o.lunar !== false && ctx.lunarOf(ms) ? html`<p class="sh-ev-lunar">${o.lunarPrefix ?? 'Tức ngày'} ${ctx.lunarOf(ms)}</p>` : ''

@@ -194,6 +194,8 @@ async function serveMedia(c: Ctx, code: string, pathCode: string, file: string):
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Robots-Tag', NOINDEX);
   headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  // Builder đọc ảnh cưới vào canvas để vẽ ảnh thiệp gửi Zalo (ảnh vốn công khai, không kèm cookie).
+  headers.set('Access-Control-Allow-Origin', '*');
   if (!('body' in obj)) return new Response(null, { status: 304, headers });
 
   const range = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
