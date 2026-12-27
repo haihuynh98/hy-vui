@@ -1499,6 +1499,45 @@ select.input {
   font-size: 14px;
   color: var(--ink-2);
 }
+.cards-box {
+  width: 100%;
+  max-width: 520px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.cards-grid figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.cards-grid img,
+.cards-wait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.cards-wait {
+  display: grid;
+  place-items: center;
+  background: var(--cream);
+}
+.cards-grid figcaption {
+  font-size: 14px;
+  text-align: center;
+}
 .stats-box {
   width: 100%;
   max-width: 520px;

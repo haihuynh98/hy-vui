@@ -1,5 +1,15 @@
 # Tiến độ Hỷ Vui (trước đây Song Hỷ) – cập nhật 11/12/2026
 
+## 27/12 – bộ ảnh thiệp gửi Zalo
+
+- Trang sau khi tạo thiệp có nút "Tạo ảnh thiệp": hai ảnh dọc 2160×3024 (5:7) theo mẫu + bảng màu, gồm "Thiệp mời"
+  (ảnh cưới, tên, ngày, tiệc chính) và "Lịch trình" (hai họ, các lễ), đều có mã QR mở thiệp. Vẽ trên trình duyệt, không upload.
+- Vẽ: `packages/templates/src/og/card.ts` (dùng chung font, màu, hoạ tiết khai báo trong `manifest.og`, mẫu mới tự có ảnh).
+  Xem mọi mẫu: `node packages/templates/scripts/render-card.mjs --out /tmp/card [--photo anh.webp] [--long]`.
+- Gói miễn phí có dòng "Tạo thiệp cưới online tại hyvui.com"; gói trả phí không có.
+- Site-worker: `/media/…` thêm `Access-Control-Allow-Origin: *` để builder đọc được ảnh cưới vào canvas.
+- Sự kiện GA4 của builder: `share_card_create`, `share_card_download`, `share_card_share`.
+
 ## 15/12 – tên miền thiệp theo tên cô dâu chú rể (gói trả phí)
 
 - D1 migration `0003_custom_subdomain.sql`: cột `invitations.slug` (UNIQUE). `code` ngẫu nhiên vẫn là khoá chính (media, link sửa, thống kê); `slug` là subdomain thứ hai trỏ về cùng thiệp, `code` và `slug` không được trùng nhau.

@@ -13,6 +13,7 @@ import { QrCode, downloadQrPng } from '../components/QrCode';
 import { SiteFooter, SiteHeader } from '../components/SiteHeader';
 import { Alert, CopyButton, copyText } from '../components/ui';
 import { InvitationStats } from './InvitationStats';
+import { ShareCards } from './ShareCards';
 
 const POLL_MS = 2000;
 const POLL_TIMEOUT_MS = 3 * 60_000;
@@ -131,6 +132,7 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
             Gói miễn phí · hiển thị đến <b>{formatVnDateTime(st.expiresAt)}</b>
           </p>
         )}
+        <ShareCards auth={auth} url={url} expiresAt={st.expiresAt} />
         <InvitationStats auth={auth} />
         <div className="success-actions">
           <a href={url} target="_blank" rel="noopener" className="btn btn-ghost">
