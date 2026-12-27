@@ -41,28 +41,28 @@ export interface OgCanvas {
   measureText(text: string): { width: number };
 }
 
-interface Box {
+export interface Box {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
-function inset(b: Box, dx: number, dy = dx): Box {
+export function inset(b: Box, dx: number, dy = dx): Box {
   return { x: b.x + dx, y: b.y + dy, w: b.w - 2 * dx, h: b.h - 2 * dy };
 }
 
-function upper(s: string, f: OgFont): string {
+export function upper(s: string, f: OgFont): string {
   return f.upper ? s.toLocaleUpperCase('vi') : s;
 }
 
-function setSpacing(c: OgCanvas, px: number): void {
+export function setSpacing(c: OgCanvas, px: number): void {
   if ('letterSpacing' in c) c.letterSpacing = `${px}px`;
 }
 
-function measurer(c: OgCanvas, f: OgFont, spacing = 0): MeasureFn {
+export function measurer(c: OgCanvas, f: OgFont, spacing = 0): MeasureFn {
   return (text, size) => {
     c.font = cssFont(f, size);
     setSpacing(c, spacing * (size / 100));
@@ -73,14 +73,14 @@ function measurer(c: OgCanvas, f: OgFont, spacing = 0): MeasureFn {
 }
 
 /** Đường tròn đặc. */
-function dot(c: OgCanvas, x: number, y: number, r: number): void {
+export function dot(c: OgCanvas, x: number, y: number, r: number): void {
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
   c.fill();
 }
 
 /** Hình thoi nhỏ (hoạ tiết phân cách, góc khung). */
-function diamond(c: OgCanvas, x: number, y: number, r: number): void {
+export function diamond(c: OgCanvas, x: number, y: number, r: number): void {
   c.beginPath();
   c.moveTo(x, y - r);
   c.lineTo(x + r, y);
@@ -90,7 +90,7 @@ function diamond(c: OgCanvas, x: number, y: number, r: number): void {
   c.fill();
 }
 
-function line(c: OgCanvas, x1: number, y1: number, x2: number, y2: number): void {
+export function line(c: OgCanvas, x1: number, y1: number, x2: number, y2: number): void {
   c.beginPath();
   c.moveTo(x1, y1);
   c.lineTo(x2, y2);
@@ -98,7 +98,7 @@ function line(c: OgCanvas, x1: number, y1: number, x2: number, y2: number): void
 }
 
 /** Bộ sinh số giả ngẫu nhiên cố định – cùng input → cùng ảnh. */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let s = seed >>> 0 || 1;
   return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -108,7 +108,7 @@ function rng(seed: number): () => number {
 
 // --- Khung ----------------------------------------------------------------------------------
 
-function drawFrame(c: OgCanvas, m: OgCardModel, area: Box): number {
+export function drawFrame(c: OgCanvas, m: Pick<OgCardModel, 'colors' | 'frame'>, area: Box): number {
   c.strokeStyle = m.colors.line;
   c.fillStyle = m.colors.line;
   switch (m.frame) {
@@ -135,8 +135,8 @@ function drawFrame(c: OgCanvas, m: OgCardModel, area: Box): number {
           [i.x + i.w, i.y + i.h],
         ] as const) {
           diamond(c, x, y, 9);
-          const sx = x < W / 2 ? 1 : -1;
-          const sy = y < H / 2 ? 1 : -1;
+          const sx = x < area.x + area.w / 2 ? 1 : -1;
+          const sy = y < area.y + area.h / 2 ? 1 : -1;
           c.lineWidth = 1.5;
           c.strokeRect(Math.min(x, x + sx * 26), Math.min(y, y + sy * 26), 26, 26);
         }
@@ -150,7 +150,7 @@ function drawFrame(c: OgCanvas, m: OgCardModel, area: Box): number {
 
 // --- Hoạ tiết -------------------------------------------------------------------------------
 
-function petalFlower(c: OgCanvas, x: number, y: number, r: number, rot: number, petal: string, center: string): void {
+export function petalFlower(c: OgCanvas, x: number, y: number, r: number, rot: number, petal: string, center: string): void {
   c.fillStyle = petal;
   for (let k = 0; k < 5; k++) {
     const a = rot + (k * TAU) / 5;
@@ -162,7 +162,7 @@ function petalFlower(c: OgCanvas, x: number, y: number, r: number, rot: number, 
   dot(c, x, y, r * 0.18);
 }
 
-function leaf(c: OgCanvas, x: number, y: number, len: number, angle: number, color: string): void {
+export function leaf(c: OgCanvas, x: number, y: number, len: number, angle: number, color: string): void {
   c.save();
   c.translate(x, y);
   c.rotate(angle);
@@ -176,7 +176,7 @@ function leaf(c: OgCanvas, x: number, y: number, len: number, angle: number, col
 }
 
 /** Nhánh lá cong từ một góc. `dir` = hướng (radian) của nhánh. */
-function branch(c: OgCanvas, x: number, y: number, dir: number, len: number, color: string, berry: string): void {
+export function branch(c: OgCanvas, x: number, y: number, dir: number, len: number, color: string, berry: string): void {
   c.save();
   c.translate(x, y);
   c.rotate(dir);
@@ -200,7 +200,7 @@ function branch(c: OgCanvas, x: number, y: number, dir: number, len: number, col
   c.restore();
 }
 
-function sealShape(c: OgCanvas, x: number, y: number, r: number): void {
+export function sealShape(c: OgCanvas, x: number, y: number, r: number): void {
   c.beginPath();
   const n = 28;
   for (let k = 0; k <= n; k++) {
@@ -387,7 +387,7 @@ function drawBackground(c: OgCanvas, m: OgCardModel): Box & { titleW: number } {
   return { ...box, titleW: Math.max(box.w, m.motif === 'split' ? box.w : titleW) };
 }
 
-function roundRectPath(c: OgCanvas, x: number, y: number, w: number, h: number, r: number): void {
+export function roundRectPath(c: OgCanvas, x: number, y: number, w: number, h: number, r: number): void {
   c.moveTo(x + r, y);
   c.lineTo(x + w - r, y);
   c.quadraticCurveTo(x + w, y, x + w, y + r);

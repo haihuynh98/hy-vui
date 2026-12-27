@@ -47,8 +47,8 @@ function ensureStylesheet(href: string): Promise<void> {
 }
 
 /** Nạp mọi font ảnh OG cần (cho đúng các ký tự sẽ vẽ, kể cả dấu tiếng Việt). */
-export async function loadOgFonts(model: OgCardModel): Promise<void> {
-  const text = [model.kicker, model.kicker.toLocaleUpperCase('vi'), model.groom, model.bride, model.groom.toLocaleUpperCase('vi'), model.bride.toLocaleUpperCase('vi'), model.date, model.lunar, '&…·0123456789'].join(' ');
+export async function loadOgFonts(model: OgCardModel, extraText = ''): Promise<void> {
+  const text = [extraText, model.kicker, model.kicker.toLocaleUpperCase('vi'), model.groom, model.bride, model.groom.toLocaleUpperCase('vi'), model.bride.toLocaleUpperCase('vi'), model.date, model.lunar, '&…·0123456789'].join(' ');
   await withTimeout(
     Promise.all(
       ogFontRequests(model).map(async (req) => {
