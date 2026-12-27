@@ -140,9 +140,58 @@ if(D.guests){
   if(gName&&gEl){var gSlot=gEl.querySelector('[data-sh-guest]');if(gSlot){gSlot.textContent=String(gName);gEl.hidden=false}}
 }
 
+/* ---------- Tự động cuộn ---------- */
+/* Trôi chậm xuống, tăng/giảm tốc êm, dừng AS_HOLD giây ở đầu mỗi khối. Khách vuốt, lăn chuột, bấm phím cuộn */
+/* hay bấm nút/link trong thiệp (mở ảnh, hộp mừng cưới, chỉ đường…) thì tạm dừng để không tranh cuộn. */
+var asBtn=doc.querySelector('[data-sh-scroll]'),asSecs=all('.sh-page section'),AS_HOLD=2.5,AS_ACC=60,asOn=false,asRaf=0,asLast=0,asPos=0,asV=0,asWait=0,asStop=null,asTy=null;
+function asY(){return window.pageYOffset||root.scrollTop||0}
+/* Khối kế tiếp phía dưới vị trí y (bỏ khối ẩn, và khối mở đầu vốn đã thấy ngay ở đầu trang). */
+function asNext(y){
+  var best=null,bt=0,now=asY(),min=Math.max(y+40,window.innerHeight/4);
+  asSecs.forEach(function(el){var r=el.getBoundingClientRect(),t=r.top+now;if(r.height&&t>min&&(!best||t<bt)){best=el;bt=t}});
+  return best;
+}
+function asSet(on,wait){
+  if(!asBtn||on===asOn)return;
+  asOn=on;if(on)asBtn.classList.add('is-on');else asBtn.classList.remove('is-on');
+  var lbl=on?'Tạm dừng tự động cuộn':'Tự động cuộn';asBtn.setAttribute('aria-label',lbl);asBtn.title=lbl;
+  /* CSS scroll-behavior:smooth sẽ làm trễ từng bước cuộn nhỏ → tắt trong lúc chạy. */
+  root.style.scrollBehavior=on?'auto':'';
+  if(!on){window.cancelAnimationFrame(asRaf);return}
+  if(asY()>=root.scrollHeight-window.innerHeight-2){window.scrollTo(0,0);wait=1}
+  asPos=asY();asV=0;asLast=0;asWait=wait||0;asStop=asNext(asPos);
+  asRaf=window.requestAnimationFrame(asFrame);
+}
+function asFrame(t){
+  asRaf=window.requestAnimationFrame(asFrame);
+  var dt=Math.min(.1,(t-(asLast||t))/1000),y=asY(),h=window.innerHeight,max=Math.max(0,root.scrollHeight-h);asLast=t;
+  if(Math.abs(y-asPos)>2){asPos=y;asStop=asNext(y)}
+  if(asWait>0){asWait-=dt;return}
+  var dest=asStop?Math.min(max,asStop.getBoundingClientRect().top+y):max,left=dest-asPos;
+  if(left<=.5){
+    if(asPos>=max-1){asSet(false);return}
+    asV=0;asWait=AS_HOLD;asStop=asNext(asPos);return;
+  }
+  asV=Math.min(Math.max(55,Math.min(90,h/11)),asV+AS_ACC*dt,Math.sqrt(2*AS_ACC*left)+4);
+  asPos=Math.min(dest,asPos+asV*dt);window.scrollTo(0,asPos);
+}
+if(asBtn){
+  asBtn.addEventListener('click',function(){asSet(!asOn)});
+  window.addEventListener('wheel',function(){asSet(false)},{passive:true});
+  doc.addEventListener('touchstart',function(e){asTy=closest(e.target,'.sh-tools')?null:e.touches[0].clientY},{passive:true});
+  doc.addEventListener('touchmove',function(e){if(asTy!==null&&Math.abs(e.touches[0].clientY-asTy)>8)asSet(false)},{passive:true});
+  /* Kéo thanh cuộn trên máy tính. */
+  doc.addEventListener('mousedown',function(e){if(e.target===root)asSet(false)});
+  doc.addEventListener('keydown',function(e){
+    if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)||(e.key===' '&&!closest(e.target,'button')))asSet(false);
+  });
+  doc.addEventListener('click',function(e){var b=closest(e.target,'.sh-page a,.sh-page button');if(b&&!b.hasAttribute('data-sh-music'))asSet(false)});
+}
+
 /* ---------- Màn mở thiệp ---------- */
 var cover=$('sh-cover'),openBtn=$('sh-open'),COVER_MS={classic:0,envelope:1400,doors:1150,fold:1050,film:2450,seal:750};
-function afterOpen(){fxInit()}
+/* Tự chạy khi chủ thiệp bật; không tự chạy trong khung xem trước hay khi khách chọn giảm chuyển động. */
+function afterOpen(){fxInit();if(D.autoScroll&&!D.preview&&!RM)asSet(true,AS_HOLD)}
 if(cover&&openBtn){
   root.classList.add('sh-locked');
   try{openBtn.focus({preventScroll:true})}catch(e){}

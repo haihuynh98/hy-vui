@@ -208,6 +208,18 @@ describe('countImages', () => {
   });
 });
 
+describe('validateInvitationData – autoScroll', () => {
+  it('giữ true, bỏ false/thiếu, báo lỗi khi không phải boolean', () => {
+    const on = validateInvitationData({ ...minimal(), autoScroll: true });
+    expect(on.ok && on.data.autoScroll).toBe(true);
+    for (const autoScroll of [false, undefined, null]) {
+      const r = validateInvitationData({ ...minimal(), autoScroll });
+      expect(r.ok && !('autoScroll' in r.data)).toBe(true);
+    }
+    expect(errorsOf({ ...minimal(), autoScroll: 'yes' })).toContain('autoScroll: phải là true/false');
+  });
+});
+
 describe('validateInvitationData – features / guests (tên khách mời, tính năng ẩn)', () => {
   it('mặc định không có features/guests', () => {
     const r = validateInvitationData(minimal());

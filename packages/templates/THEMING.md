@@ -17,7 +17,7 @@ Mẫu tham chiếu ngắn nhất: `src/themes/toi-gian/` (dùng `composeBody`). 
           theme.body(ctx)                     ← thân trang
           footer (nút chia sẻ, nút nhạc nổi)
         </div>
-        .sh-tools (nút Chữ lớn, nút hiệu ứng) + canvas hiệu ứng + lightbox + toast + <audio>
+        .sh-tools (nút Chữ lớn, nút hiệu ứng, nút tự động cuộn) + canvas hiệu ứng + lightbox + toast + <audio>
         <script type="application/json" id="sh-data">…</script>
         <script>runtime</script>
 ```
@@ -53,7 +53,7 @@ Các dòng cách nhau một dòng trống để nhiều nhánh sửa song song v
 tem-sap 40, editorial 50, ruou-vang 60, bao-hy 70, cuon-phim 80, dem-sao 90, vuon-tranh 100, chia-doi 110.
 
 Test chung (`test/render.test.ts`, `test/xss.test.ts`, `test/engine.test.ts`) tự chạy cho MỌI mẫu đã đăng ký:
-manifest hợp lệ, fontsHref, render đủ khối, noindex, XSS, 6 kiểu màn mở, < 60 KB…
+manifest hợp lệ, fontsHref, render đủ khối, noindex, XSS, 6 kiểu màn mở, < 64 KB…
 
 ---
 
@@ -309,6 +309,9 @@ hoặc tự tính), `lunarOf(ms)`, `events` (đã sắp), `sessions`/`gallery` (
 - **Hiện dần khi cuộn**: mọi `.sh-sec` (và phần tử có class `.sh-rv`) mờ + trượt lên khi vào màn hình. Không JS,
   preview, reduced-motion → hiện ngay. Đừng đặt `opacity`/`transform` lên `.sh-sec` trong theme (sẽ bị đè khi ẩn);
   muốn hoạt cảnh khác thì style `html.sh-reveal .sh-sec:not(.is-in)` của riêng mẫu.
+- **Tự động cuộn**: nút ▶/⏸ (`[data-sh-scroll]` trong `.sh-tools`) cuộn chậm xuống, dừng 2,5 s ở đầu mỗi `<section>`
+  trong `.sh-page` – nên mỗi khối phải là một `<section>` (dùng `section()`). `data.autoScroll: true` → tự chạy ngay sau
+  khi mở thiệp (không chạy ở preview / reduced-motion). Khách vuốt, lăn chuột hoặc bấm nút trong thiệp thì tạm dừng.
 - **Chữ lớn**: nút A+/A− (`.sh-tools`, góc dưới trái) bật `html.sh-big` → `--fs:1.2`. Engine tự bọc mọi
   `font-size:<n>px` với n < 30 và `font-size:clamp(…, <30px)` thành `calc(… * var(--fs,1))`. Tiêu đề lớn (≥ 30px,
   hoặc clamp có trần ≥ 30px) giữ nguyên. Vì vậy: chữ đọc (thân, nhãn, địa chỉ, STK) viết bằng **px**; đừng dùng
@@ -400,5 +403,5 @@ File xuất: `<id>.html` (đầy đủ), `<id>-toi-thieu.html` (chỉ tên + ng�
 - [ ] **reduced-motion**: không có hoạt cảnh tự chạy riêng của mẫu ngoài `@media (prefers-reduced-motion:reduce)` mà BASE_CSS đã tắt
       (`animation`/`transition` đều bị tắt) – kiểm tra trang vẫn đọc được khi mọi hoạt cảnh tắt.
 - [ ] Hộp mừng cưới mở ra QR rõ (QR trên nền trắng), nút sao chép hoạt động; lịch tháng đọc rõ trên nền mẫu.
-- [ ] Không lỗi console; HTML bản đầy đủ < 60 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 68 KB, `vo-o-ly` 66 KB vì có nhiều tranh SVG).
+- [ ] Không lỗi console; HTML bản đầy đủ < 64 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 71 KB, `vo-o-ly` 69 KB vì có nhiều tranh SVG).
 - [ ] `npm test` + `npm run typecheck` ở root đều xanh.

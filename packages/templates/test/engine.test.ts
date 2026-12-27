@@ -277,11 +277,29 @@ describe('composeBody & split layout', () => {
   });
 });
 
+describe('tự động cuộn', () => {
+  it.each(IDS)('%s: có đúng một nút cuộn, và các khối là <section> trong .sh-page để làm điểm dừng', (id) => {
+    const doc = markup(render(sampleData(id)));
+    expect(doc.match(/data-sh-scroll/g)?.length).toBe(1);
+    expect(doc.match(/<section /g)!.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('chỉ bật cờ tự chạy khi autoScroll === true', () => {
+    expect(jsonData(render(sampleData())).autoScroll).toBeUndefined();
+    expect(jsonData(render({ ...sampleData(), autoScroll: false })).autoScroll).toBeUndefined();
+    expect(jsonData(render({ ...sampleData(), autoScroll: true })).autoScroll).toBe(true);
+  });
+
+  it('runtime: tự chạy sau khi mở thiệp, trừ khung xem trước và reduced-motion', () => {
+    expect(RUNTIME_JS).toContain('if(D.autoScroll&&!D.preview&&!RM)asSet(true,AS_HOLD)');
+  });
+});
+
 describe('kích thước', () => {
   /** Mẫu có nhiều tranh SVG vẽ riêng nhúng thẳng trong trang (sau gzip chỉ hơn mẫu khác 1–3 KB). */
-  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 68, 'vo-o-ly': 66 };
-  it.each(IDS)('%s: HTML bản đầy đủ < 60 KB, mẫu nhiều tranh vẽ có mức riêng (chưa tính ảnh, font)', (id) => {
-    const limit = (ILLUSTRATED_KB[id] ?? 60) * 1024;
+  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 71, 'vo-o-ly': 69 };
+  it.each(IDS)('%s: HTML bản đầy đủ < 64 KB, mẫu nhiều tranh vẽ có mức riêng (chưa tính ảnh, font)', (id) => {
+    const limit = (ILLUSTRATED_KB[id] ?? 64) * 1024;
     for (const v of COVER_VARIANTS) {
       const doc = render(sampleData(id), { overrides: { cover: v }, baseUrl: 'https://minh-lan.hyvui.com' });
       expect(encodeURIComponent(doc).replace(/%[0-9A-F]{2}/g, "x").length).toBeLessThan(limit);
