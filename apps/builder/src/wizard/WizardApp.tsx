@@ -9,6 +9,7 @@ import { listTemplates } from '@wedding/templates';
 import { ApiError, type DraftAuth, type DraftResponse, type StatusResponse } from '../lib/api';
 import { api } from '../lib/api-instance';
 import { Link } from '../lib/router';
+import { stashedHashKey } from '../lib/ads';
 import { loadDraftAuth, saveDraftAuth } from '../lib/storage';
 import { TurnstileProvider } from '../lib/turnstile';
 import { SiteHeader } from '../components/SiteHeader';
@@ -36,7 +37,14 @@ export default function WizardApp({ editCode }: { editCode?: string }) {
   useEffect(() => {
     if (!editCode) return;
     let cancelled = false;
-    const hashToken = decodeURIComponent(window.location.hash.slice(1));
+    // Phần # có thể đã được gỡ khỏi URL trước khi nạp quảng cáo (lib/ads.ts) → đọc lại từ sessionStorage.
+    let stashed = '';
+    try {
+      stashed = sessionStorage.getItem(stashedHashKey(window.location.pathname)) ?? '';
+    } catch {
+      /* chế độ riêng tư */
+    }
+    const hashToken = decodeURIComponent(window.location.hash.slice(1) || stashed);
     const stored = loadDraftAuth();
     const token = hashToken || (stored?.code === editCode ? stored.editToken : '');
     if (!token) {
@@ -44,6 +52,12 @@ export default function WizardApp({ editCode }: { editCode?: string }) {
       return;
     }
     const auth = { code: editCode, editToken: token };
+    // Giữ mã cho tab này: màn "Thiệp đã sẵn sàng" xoá bản nháp khỏi localStorage và URL có thể không còn #.
+    try {
+      sessionStorage.setItem(stashedHashKey(window.location.pathname), token);
+    } catch {
+      /* chế độ riêng tư */
+    }
     api
       .getDraft(auth)
       .then((draft) => {

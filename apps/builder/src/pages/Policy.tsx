@@ -53,8 +53,9 @@ export default function Policy() {
 
         <h2>5. Bên xử lý dữ liệu</h2>
         <p>
-          Dữ liệu được lưu trên hạ tầng Cloudflare (Workers, D1, R2). Email OTP được gửi qua nhà cung cấp dịch vụ email. Gói
-          miễn phí có hiển thị quảng cáo Google AdSense và dùng Google Analytics để thống kê ẩn danh.
+          Dữ liệu được lưu trên hạ tầng Cloudflare (Workers, D1, R2). Email OTP được gửi qua nhà cung cấp dịch vụ email. Thiệp
+          gói miễn phí và một số trang của Hỷ Vui (bước tạo thiệp, màn thiệp đã sẵn sàng) có hiển thị quảng cáo Google
+          AdSense; nền tảng dùng Google Analytics để thống kê ẩn danh.
         </p>
 
         <h2>6. Quyền của bạn</h2>

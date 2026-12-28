@@ -13,6 +13,7 @@ import { useUploads } from '../uploads';
 import { trackBuilder } from '../../lib/analytics';
 import { SITE_DOMAIN } from '../../lib/env';
 import { SubdomainPicker } from '../SubdomainPicker';
+import { ADS, loadAdSense } from '../../lib/ads';
 
 /**
  * Gói trả phí mở bán khi API trả `GET /plans` → `paidOpen: true` (biến `PAID_PLAN_OPEN` + tài khoản nhận
@@ -97,6 +98,13 @@ export function StepFinish({
   const [err, setErr] = useState<{ step?: StepIndex; text: string }[]>([]);
   const [info, setInfo] = useState('');
   const [consent, setConsent] = useState(false);
+  /** Vị trí quảng cáo 1: thiệp free đã gửi tạo → chờ khách bấm link thật sang màn "Thiệp đã sẵn sàng". */
+  const [handoff, setHandoff] = useState<DraftAuth | null>(null);
+
+  // Nạp AdSense sớm ở bước cuối để Google kịp chuẩn bị quảng cáo toàn màn hình (vignette).
+  useEffect(() => {
+    if (ADS.vignetteAfterPublish) loadAdSense();
+  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -187,6 +195,13 @@ export function StepFinish({
       }
       const st = await api.publish(a, 'free', token);
       trackBuilder('invitation_publish', { plan: 'free' });
+      if (ADS.vignetteAfterPublish && import.meta.env.PROD) {
+        // Link thật (tải lại trang) để Google có thể chèn quảng cáo toàn màn hình giữa hai trang.
+        setHandoff(a);
+        setBusy('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       onPublished(st);
     } catch (x) {
       setErr(apiErrorList(x));
@@ -199,6 +214,21 @@ export function StepFinish({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const canPublish = issues.length === 0 && verified && consent && !uploading && busy === '';
+
+  if (handoff) {
+    return (
+      <div className="stack">
+        <section className="card center">
+          <h2 className="card-title">Đang tạo thiệp của bạn…</h2>
+          <p className="muted">Thông tin đã được gửi. Thiệp sẽ sẵn sàng sau vài giây.</p>
+          {/* <a> thường, KHÔNG dùng <Link>: cần tải lại trang. Không kèm #mã bí mật (đã lưu trên máy). */}
+          <a href={`/edit/${handoff.code}`} className="btn btn-primary">
+            Xem thiệp của bạn
+          </a>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="stack">

@@ -118,6 +118,11 @@ async function lookup(env: Env, code: string): Promise<string | null> {
   return row.status;
 }
 
+/** Công tắc vị trí quảng cáo 3 (banner cuối thiệp free): `INVITATION_ADS=off` → gỡ khỏi HTML. */
+function invitationAdsOff(env: Env): boolean {
+  return (env.INVITATION_ADS ?? '').trim().toLowerCase() === 'off';
+}
+
 /** `<mã>.<domain>/` – trang thiệp theo trạng thái trong D1. */
 async function serveInvitation(c: Ctx, code: string): Promise<Response> {
   const status = await lookup(c.env, code);
@@ -126,16 +131,36 @@ async function serveInvitation(c: Ctx, code: string): Promise<Response> {
   if (status === 'pending_payment') return htmlPage(c, pendingPaymentPage(platformOrigin(c.env)), 200);
   if (status !== 'active') return renderNotFound(c);
 
-  const obj = await c.env.BUCKET.get(`sites/${code}/index.html`, { onlyIf: c.req.raw.headers });
+  const adsOff = invitationAdsOff(c.env);
+  // Công tắc tắt: không dùng If-None-Match, kẻo trình duyệt giữ bản cũ còn quảng cáo (304).
+  const key = `sites/${code}/index.html`;
+  const obj: R2ObjectBody | R2Object | null = adsOff
+    ? await c.env.BUCKET.get(key)
+    : await c.env.BUCKET.get(key, { onlyIf: c.req.raw.headers });
   if (!obj) return renderNotFound(c);
   securityHeaders(c);
   c.header('Content-Security-Policy', contentSecurityPolicy(c.env.BUILDER_ORIGIN));
   // Luôn hỏi lại (trạng thái có thể đổi khi hết hạn), dùng ETag để trả 304 rẻ.
   c.header('Cache-Control', 'no-cache');
-  c.header('ETag', obj.httpEtag);
-  if (!('body' in obj)) return c.body(null, 304);
+  if (!('body' in obj)) {
+    c.header('ETag', obj.httpEtag);
+    return c.body(null, 304);
+  }
+  const body = (obj as R2ObjectBody).body;
   c.header('Content-Type', 'text/html; charset=utf-8');
-  return c.body(obj.body, 200);
+  if (adsOff) {
+    // Không gửi ETag: bản đã gỡ quảng cáo khác bản trong R2, bật lại công tắc phải thấy ngay.
+    const stripped = new HTMLRewriter()
+      .on('aside.sh-ad', {
+        element(el) {
+          el.remove();
+        },
+      })
+      .transform(new Response(body));
+    return c.body(stripped.body!, 200);
+  }
+  c.header('ETag', obj.httpEtag);
+  return c.body(body, 200);
 }
 
 /**

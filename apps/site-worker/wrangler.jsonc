@@ -26,7 +26,10 @@
     // <mã>.hitechviet.vn → 301 <mã>.hyvui.com, songhy.hitechviet.vn → 301 hyvui.com,
     // api.hitechviet.vn → 308 api.hyvui.com; domain gốc, www và host khác → passthrough về origin.
     "LEGACY_DOMAINS": "hitechviet.vn",
-    "LEGACY_BUILDER_LABEL": "songhy"
+    "LEGACY_BUILDER_LABEL": "songhy",
+    // Công tắc banner Google AdSense cuối trang thiệp gói miễn phí: "on" | "off".
+    // "off" gỡ banner khi trả trang (không cần build lại thiệp). Đổi rồi merge vào main là xong.
+    "INVITATION_ADS": "on"
   },
 
   // Wildcard của domain mới (cần bản ghi DNS `*` proxied) + wildcard domain cũ để chuyển hướng.
