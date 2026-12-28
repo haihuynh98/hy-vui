@@ -13,6 +13,8 @@ import { formatVnDateTime } from '../lib/text';
 import { QrCode, downloadQrPng } from '../components/QrCode';
 import { SiteFooter, SiteHeader } from '../components/SiteHeader';
 import { Alert, CopyButton, copyText } from '../components/ui';
+import { AdBanner } from '../components/AdBanner';
+import { ADS, READY_BANNER_SLOT } from '../lib/ads';
 import { InvitationStats } from './InvitationStats';
 import { PaymentPanel } from './PaymentPanel';
 import { ShareCards } from './ShareCards';
@@ -179,6 +181,7 @@ export function PublishedView({ auth, initial }: { auth: DraftAuth; initial: Sta
         )}
         <RenewBox auth={auth} plan={st.plan} onPaid={onPaid} />
         <ShareCards auth={auth} url={url} expiresAt={st.expiresAt} />
+        {ADS.readyBanner && <AdBanner slot={READY_BANNER_SLOT} />}
         <InvitationStats auth={auth} />
         <div className="success-actions">
           <a href={url} target="_blank" rel="noopener" className="btn btn-ghost">

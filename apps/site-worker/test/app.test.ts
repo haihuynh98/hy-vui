@@ -288,6 +288,24 @@ describe('trang thiệp theo trạng thái D1', () => {
     expect(res.status).toBe(304);
   });
 
+  it('INVITATION_ADS=off: gỡ banner quảng cáo, không trả 304 theo ETag cũ', async () => {
+    const ad = '<aside class="sh-ad" aria-label="Quảng cáo"><ins class="adsbygoogle sh-ad-unit"></ins><script>window.shAds=function(){}</script></aside>';
+    await seed('co-qc', 'active');
+    await prodEnv.BUCKET.put('sites/co-qc/index.html', `<!doctype html><html><body><p>Thiệp</p>${ad}<footer>x</footer></body></html>`);
+    const on = await request('co-qc.hyvui.com');
+    const etag = on.headers.get('ETag')!;
+    expect(await on.text()).toContain('sh-ad');
+    const offEnv = { ...prodEnv, INVITATION_ADS: 'off' };
+    const off = await request('co-qc.hyvui.com', '/', offEnv, { headers: { 'If-None-Match': etag } });
+    expect(off.status).toBe(200);
+    expect(off.headers.get('ETag')).toBeNull();
+    const body = await off.text();
+    expect(body).not.toContain('sh-ad');
+    expect(body).not.toContain('shAds');
+    expect(body).toContain('<p>Thiệp</p>');
+    expect(body).toContain('<footer>x</footer>');
+  });
+
   it('HEAD → 200, không có body', async () => {
     const res = await request('lan-minh.hyvui.com', '/', prodEnv, { method: 'HEAD' });
     expect(res.status).toBe(200);

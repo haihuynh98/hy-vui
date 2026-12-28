@@ -25,6 +25,11 @@ export interface Env {
   BUILDER_ORIGIN?: string;
   /** Secret (tuỳ chọn): muối cho khoá khách ẩn danh của bộ đếm. Không có → dùng ROOT_DOMAIN. */
   VISITOR_SALT?: string;
+  /**
+   * Công tắc banner AdSense cuối trang thiệp gói free: "off" → gỡ khối quảng cáo khỏi HTML khi trả
+   * về (không cần build lại thiệp). Mặc định / "on" → giữ nguyên.
+   */
+  INVITATION_ADS?: string;
   /** D1 – metadata thiệp (bảng `invitations`, `event_hits`). */
   DB: D1Database;
   /** R2 – HTML đã build (`sites/<mã>/index.html`), ảnh, nhạc (`media/<mã>/…`). */
