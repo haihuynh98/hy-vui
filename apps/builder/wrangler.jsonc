@@ -10,7 +10,6 @@
     "not_found_handling": "single-page-application"
   },
   // Custom Domain: Cloudflare tự tạo bản ghi DNS + chứng chỉ cho hyvui.com.
-  // songhy.hitechviet.vn (cũ) do songhy-site chuyển hướng 301 về đây.
   "routes": [{ "pattern": "hyvui.com", "custom_domain": true }],
   "workers_dev": false,
   "observability": { "enabled": true }

@@ -20,7 +20,7 @@ Biến trong `vars` của `wrangler.jsonc` thì ghi đè mỗi lần deploy, nê
    - Account · **Queues** · Edit
    - Zone · **DNS** · Edit (Custom Domain `hyvui.com`, `api.hyvui.com`)
 3. **Account Resources:** Include → account chứa hyvui.com (id `88765c39…`).
-   **Zone Resources:** Include → Specific zone → `hyvui.com`, thêm dòng nữa cho `hitechviet.vn` (route chuyển hướng domain cũ).
+   **Zone Resources:** Include → Specific zone → `hyvui.com` (không cần `hitechviet.vn`).
 4. Continue → Create Token → copy token (chỉ hiện một lần).
 5. GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
    tên `CLOUDFLARE_API_TOKEN`, dán token.

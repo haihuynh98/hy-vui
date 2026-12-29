@@ -28,7 +28,8 @@
 | Thiệp | `songhy-site` | https://`<mã>`.hyvui.com, www → 301 apex | route `*.hyvui.com/*`, **cần DNS `AAAA * 100::` proxied** |
 
 - Tên Worker / D1 / R2 / Queue giữ tiền tố `songhy-` (tên nội bộ, đổi sẽ phải chuyển dữ liệu).
-- Domain cũ: `songhy-site` vẫn nhận `*.hitechviet.vn/*` với `LEGACY_DOMAINS=hitechviet.vn`:
+- (Đã bỏ 29/12/2026, xem route trong `apps/site-worker/wrangler.jsonc`: hitechviet.vn không còn chuyển sang hyvui.com.)
+  Domain cũ: `songhy-site` vẫn nhận `*.hitechviet.vn/*` với `LEGACY_DOMAINS=hitechviet.vn`:
   `<mã>.hitechviet.vn` → 301 `<mã>.hyvui.com`, `songhy.hitechviet.vn` → 301 `hyvui.com`,
   `api.hitechviet.vn` → 308 `api.hyvui.com`; apex/www hitechviet.vn vẫn passthrough về trang tin tức.
 - Turnstile widget đổi tên `hyvui-builder`, domains `hyvui.com` + `songhy.hitechviet.vn`.
