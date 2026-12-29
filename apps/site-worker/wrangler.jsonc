@@ -7,7 +7,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
-  // Account chứa zone hyvui.com và hitechviet.vn (tài khoản đăng nhập có nhiều account nên phải chỉ định).
+  // Account chứa zone hyvui.com (tài khoản đăng nhập có nhiều account nên phải chỉ định).
   "account_id": "88765c3943a12796b64544c2b60bf7bf",
 
   // Tắt URL *.workers.dev – thiệp chỉ được phục vụ qua domain thật.
@@ -22,22 +22,21 @@
     "PASSTHROUGH_NON_INVITATION": "false",
     // Subdomain đang dùng cho dịch vụ khác trên zone, phân tách bằng dấu phẩy (ví dụ "shop,news").
     "EXTRA_RESERVED": "",
-    // Domain cũ (giai đoạn 0–1 chạy trên hitechviet.vn, dùng chung với website tin tức):
-    // <mã>.hitechviet.vn → 301 <mã>.hyvui.com, songhy.hitechviet.vn → 301 hyvui.com,
-    // api.hitechviet.vn → 308 api.hyvui.com; domain gốc, www và host khác → passthrough về origin.
-    "LEGACY_DOMAINS": "hitechviet.vn",
+    // Tính năng chuyển domain cũ (để trống = tắt). Trước đây <mã>.hitechviet.vn được chuyển sang
+    // <mã>.hyvui.com; đã bỏ từ 29/12/2026 vì hitechviet.vn dùng cho website và subdomain khác.
+    "LEGACY_DOMAINS": "",
     "LEGACY_BUILDER_LABEL": "songhy",
     // Công tắc banner Google AdSense cuối trang thiệp gói miễn phí: "on" | "off".
     // "off" gỡ banner khi trả trang (không cần build lại thiệp). Đổi rồi merge vào main là xong.
     "INVITATION_ADS": "on"
   },
 
-  // Wildcard của domain mới (cần bản ghi DNS `*` proxied) + wildcard domain cũ để chuyển hướng.
-  // KHÔNG thêm route "hitechviet.vn/*" – domain gốc cũ là website tin tức, không đi qua Worker.
+  // Wildcard của domain mới (cần bản ghi DNS `*` proxied).
+  // KHÔNG thêm route nào của hitechviet.vn (kể cả "*.hitechviet.vn/*"): mỗi lần deploy, wrangler tạo lại
+  // route và chiếm mọi subdomain đang chạy website khác.
   // hyvui.com và api.hyvui.com là Custom Domain của songhy-web / songhy-api (thắng route wildcard).
   "routes": [
-    { "pattern": "*.hyvui.com/*", "zone_name": "hyvui.com" },
-    { "pattern": "*.hitechviet.vn/*", "zone_name": "hitechviet.vn" }
+    { "pattern": "*.hyvui.com/*", "zone_name": "hyvui.com" }
   ],
 
   // D1: metadata thiệp (bảng invitations). Migration nằm ở apps/api/migrations (chỉ apply từ apps/api).

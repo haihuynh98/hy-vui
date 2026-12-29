@@ -4,7 +4,7 @@ import type { MockInstance } from 'vitest';
 import { app } from '../src/app';
 import type { Env } from '../src/env';
 
-// Bindings thật từ wrangler.jsonc (ROOT_DOMAIN = "hyvui.com", không passthrough, domain cũ hitechviet.vn;
+// Bindings thật từ wrangler.jsonc (ROOT_DOMAIN = "hyvui.com", không passthrough, không chuyển domain cũ;
 // DB và BUCKET giả lập cục bộ, schema từ apps/api/migrations).
 const prodEnv = env as unknown as Env;
 
@@ -23,6 +23,9 @@ const sharedEnv: Env = {
   PASSTHROUGH_NON_INVITATION: 'true',
   LEGACY_DOMAINS: '',
 };
+
+// Tính năng chuyển domain cũ vẫn còn trong code, production đã tắt (LEGACY_DOMAINS trống).
+const legacyEnv: Env = { ...prodEnv, LEGACY_DOMAINS: 'hitechviet.vn' };
 
 let defaultEnv: Env = prodEnv;
 
@@ -74,7 +77,7 @@ describe('cấu hình wrangler.jsonc', () => {
     expect(prodEnv.ROOT_DOMAIN).toBe('hyvui.com');
     expect(prodEnv.PASSTHROUGH_NON_INVITATION).toBe('false');
     expect(prodEnv.BUILDER_ORIGIN).toBe('https://hyvui.com');
-    expect(prodEnv.LEGACY_DOMAINS).toBe('hitechviet.vn');
+    expect(prodEnv.LEGACY_DOMAINS).toBe('');
     expect(prodEnv.LEGACY_BUILDER_LABEL).toBe('songhy');
     expect((prodEnv as unknown as Record<string, unknown>).PLATFORM_HOST).toBeUndefined();
   });
@@ -170,12 +173,16 @@ describe('chế độ passthrough (domain dùng chung với website có sẵn)',
   });
 });
 
-describe('domain cũ hitechviet.vn → hyvui.com', () => {
+describe('domain cũ → domain mới (khi bật LEGACY_DOMAINS)', () => {
   let fetchSpy: MockInstance<typeof fetch>;
   beforeEach(() => {
+    defaultEnv = legacyEnv;
     fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('origin', { status: 200 }));
   });
-  afterEach(() => fetchSpy.mockRestore());
+  afterEach(() => {
+    defaultEnv = prodEnv;
+    fetchSpy.mockRestore();
+  });
 
   it.each([
     ['thiệp', 'lan-minh.hitechviet.vn', '/', 301, 'https://lan-minh.hyvui.com/'],
@@ -191,7 +198,7 @@ describe('domain cũ hitechviet.vn → hyvui.com', () => {
   });
 
   it('POST tới API cũ → 308 (trình duyệt gửi lại POST)', async () => {
-    const res = await request('api.hitechviet.vn', '/drafts', prodEnv, { method: 'POST', body: '{}' });
+    const res = await request('api.hitechviet.vn', '/drafts', legacyEnv, { method: 'POST', body: '{}' });
     expect(res.status).toBe(308);
   });
 
@@ -207,9 +214,19 @@ describe('domain cũ hitechviet.vn → hyvui.com', () => {
   });
 
   it('POST trên www cũ vẫn passthrough', async () => {
-    await request('www.hitechviet.vn', '/wp-login.php', prodEnv, { method: 'POST', body: 'a=1' });
+    await request('www.hitechviet.vn', '/wp-login.php', legacyEnv, { method: 'POST', body: 'a=1' });
     expect((fetchSpy.mock.calls[0]?.[0] as Request).method).toBe('POST');
   });
+});
+
+describe('hitechviet.vn trên production', () => {
+  it.each(['ai-builder.hitechviet.vn', 'lan-minh.hitechviet.vn', 'songhy.hitechviet.vn', 'api.hitechviet.vn'])(
+    '%s không chuyển sang hyvui.com',
+    async (host) => {
+      const res = await request(host, '/');
+      expect(res.headers.get('Location')).toBeNull();
+    },
+  );
 });
 
 describe('hyvui.com (domain riêng)', () => {
