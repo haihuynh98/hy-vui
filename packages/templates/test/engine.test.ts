@@ -34,10 +34,14 @@ describe('manifest & đăng ký mẫu', () => {
     expect(validateManifest(m)).toEqual([]);
   });
 
-  it('id không trùng, order tăng dần', () => {
+  it('id không trùng; mẫu mới đứng đầu (ra sau đứng trước), còn lại order tăng dần', () => {
     expect(new Set(IDS).size).toBe(IDS.length);
-    const orders = listTemplates().map((t) => t.order);
-    expect([...orders].sort((a, b) => a - b)).toEqual(orders);
+    const list = listTemplates();
+    const fresh = list.filter((t) => t.isNew);
+    expect(list.slice(0, fresh.length)).toEqual(fresh);
+    expect(fresh.map((t) => t.order)).toEqual(fresh.map((t) => t.order).sort((a, b) => b - a));
+    const rest = list.slice(fresh.length).map((t) => t.order);
+    expect(rest).toEqual([...rest].sort((a, b) => a - b));
   });
 
   it.each(allThemes().map((t) => [t.manifest.id, t] as const))('%s: fontsHref là Google Fonts css2, display=swap, đủ font trong manifest', (_id, t) => {
@@ -297,7 +301,7 @@ describe('tự động cuộn', () => {
 
 describe('kích thước', () => {
   /** Mẫu có nhiều tranh SVG vẽ riêng nhúng thẳng trong trang (sau gzip chỉ hơn mẫu khác 1–3 KB). */
-  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 71, 'vo-o-ly': 69 };
+  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 71, 'vo-o-ly': 69, 'nhat-binh': 71 };
   it.each(IDS)('%s: HTML bản đầy đủ < 64 KB, mẫu nhiều tranh vẽ có mức riêng (chưa tính ảnh, font)', (id) => {
     const limit = (ILLUSTRATED_KB[id] ?? 64) * 1024;
     for (const v of COVER_VARIANTS) {

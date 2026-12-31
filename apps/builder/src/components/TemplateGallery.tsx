@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { listTemplates, render } from '@wedding/templates';
 import { demoData } from '../lib/demo';
 import { Link } from '../lib/router';
+import { NewTemplateChip } from './NewTemplateChip';
 import { PhoneFrame } from './PhoneFrame';
 
 export default function TemplateGallery() {
@@ -18,6 +19,7 @@ export default function TemplateGallery() {
     <div className="template-grid">
       {items.map(({ manifest: m, html }) => (
         <article key={m.id} className="template-card">
+          {m.isNew && <NewTemplateChip />}
           <Link href={`/tao?mau=${m.id}`} className="template-thumb" aria-label={`Dùng mẫu ${m.name}`}>
             <PhoneFrame html={html} inert screenHeight={700} title={`Mẫu ${m.name}`} loading="lazy" sandbox="allow-scripts" />
           </Link>

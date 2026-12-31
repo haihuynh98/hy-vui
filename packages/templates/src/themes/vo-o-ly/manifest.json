@@ -62,6 +62,7 @@
   "maxImages": { "sessions": 8, "gallery": 16 },
   "fonts": ["Playwrite VN", "Mali"],
   "order": 130,
+  "isNew": true,
   "cover": { "variant": "fold" },
   "ambient": "none",
   "layout": "single",

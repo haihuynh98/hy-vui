@@ -1,3 +1,4 @@
+import { NewTemplateChip } from '../../components/NewTemplateChip';
 import { useWizard } from '../context';
 
 /** Ảnh chụp sẵn phần đầu thiệp (sau khi mở) của từng mẫu – sinh bằng scripts/gen-template-thumbs.mjs. */
@@ -34,6 +35,7 @@ export function StepTemplate() {
                 />
               </span>
               <span className="choice-body">
+                {t.isNew && <NewTemplateChip />}
                 <span className="choice-title">{t.name}</span>
                 <span className="choice-desc">{t.description}</span>
                 <span className="choice-fonts">Chữ: {t.fonts.join(' · ')}</span>

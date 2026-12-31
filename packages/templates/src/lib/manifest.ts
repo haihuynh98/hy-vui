@@ -28,6 +28,7 @@ export function validateManifest(m: ThemeManifest): string[] {
   if (!m.name || typeof m.name !== 'string') errs.push('name: bắt buộc');
   if (!m.description || typeof m.description !== 'string') errs.push('description: bắt buộc');
   if (typeof m.order !== 'number' || !Number.isFinite(m.order)) errs.push('order: phải là số');
+  if (m.isNew !== undefined && typeof m.isNew !== 'boolean') errs.push('isNew: true hoặc false');
   if (!m.cover || !COVER_VARIANTS.includes(m.cover.variant)) errs.push(`cover.variant: một trong ${COVER_VARIANTS.join(', ')}`);
   if (!AMBIENT_EFFECTS.includes(m.ambient)) errs.push(`ambient: một trong ${AMBIENT_EFFECTS.join(', ')}`);
   if (m.layout !== undefined && m.layout !== 'single' && m.layout !== 'split') errs.push('layout: single hoặc split');

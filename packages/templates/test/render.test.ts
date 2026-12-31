@@ -12,10 +12,9 @@ function markup(htmlDoc: string): string {
 }
 
 describe('listTemplates', () => {
-  it('có 3 mẫu gốc (toi-gian mặc định đứng đầu) với manifest hợp lệ', () => {
+  it('có 3 mẫu gốc với manifest hợp lệ', () => {
     const list = listTemplates();
     expect(IDS).toEqual(expect.arrayContaining(['toi-gian', 'truyen-thong', 'hoa-pastel']));
-    expect(IDS[0]).toBe('toi-gian');
     for (const t of list) {
       expect(t.name).toBeTruthy();
       expect(t.palettes.length).toBeGreaterThan(0);
@@ -183,7 +182,7 @@ describe('tuỳ chọn render', () => {
     const data = sampleData('toi-gian');
     data.media.gallery = Array.from({ length: 25 }, (_, i) => ({ key: `g${i}`, url: `/media/minh-lan/g${i}.webp` }));
     const doc = render(data);
-    expect(doc.match(/data-lb="gallery"/g)?.length).toBe(listTemplates()[0]!.maxImages.gallery);
+    expect(doc.match(/data-lb="gallery"/g)?.length).toBe(listTemplates().find((t) => t.id === 'toi-gian')!.maxImages.gallery);
     expect(doc).toContain('src="/media/minh-lan/g0.webp"');
   });
 

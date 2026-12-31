@@ -82,8 +82,10 @@ export interface ThemeManifest {
   maxImages: { sessions: number; gallery: number };
   /** Google Fonts dùng trong mẫu (tên family đúng như trên Google Fonts; mọi font phải có subset vietnamese). */
   fonts: string[];
-  /** Thứ tự hiển thị trong thư viện mẫu (nhỏ trước). Mẫu đầu tiên là mặc định của wizard. */
+  /** Thứ tự hiển thị trong thư viện mẫu (nhỏ trước), sau nhóm mẫu mới. Mẫu đầu danh sách là mặc định của wizard. */
   order: number;
+  /** Mẫu mới: có chip "Mẫu mới" và đứng đầu danh sách (trong nhóm, `order` lớn hơn = ra sau = đứng trước). Hết mới thì xoá dòng này. */
+  isNew?: boolean;
   /** Màn mở thiệp. */
   cover: { variant: CoverVariant };
   /** Hiệu ứng rơi nhẹ. Màu lấy từ biến CSS `--fx-color` (mặc định `--accent`). */
