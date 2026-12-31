@@ -87,6 +87,7 @@ manifest hợp lệ, fontsHref, render đủ khối, noindex, XSS, 6 kiểu màn
 | `maxImages` | ✓ | `1 + sessions + gallery ≤ 30`. Engine tự cắt ảnh thừa. |
 | `fonts` | ✓ | Tên family đúng như Google Fonts. **Mọi font phải có subset `vietnamese`** (mục 9). |
 | `order` | ✓ | Số, thứ tự trong thư viện. |
+| `isNew` | – | `true`: chip "Mẫu mới" + đứng đầu danh sách, mẫu `order` lớn hơn đứng trước. Mẫu đầu danh sách là mẫu chọn sẵn của wizard. Hết mới thì xoá dòng này. |
 | `cover.variant` | ✓ | `classic` `envelope` `doors` `fold` `film` `seal` (mục 6). |
 | `ambient` | ✓ | `petals` `leaves` `hy` `stars` `snow` `none` (mục 7). |
 | `layout` | – | `single` (mặc định) hoặc `split` (mục 8). |
@@ -259,7 +260,7 @@ override của `composeBody`. Runtime crossfade ảnh khi section đó qua giữ
 - Chỉ dùng Google Fonts **có subset `vietnamese`**. Đã kiểm tra (10/12/2026) và dùng được: Cormorant Garamond,
   Cormorant Infant, Be Vietnam Pro, Playfair Display, Lora, Archivo, Newsreader, Oswald, Noto Serif, Xanh Mono,
   Bricolage Grotesque, Space Mono, Ephesis, Manrope, Corinthia, Fraunces, Literata, EB Garamond, Plus Jakarta Sans,
-  Dancing Script, Nunito, Italianno, Mali, Playwrite VN (một file duy nhất không chia subset, đủ dấu tiếng Việt). **Không** có tiếng Việt: Bodoni Moda, DM Serif Display, Cinzel, Marcellus, Tenor Sans,
+  Dancing Script, Nunito, Italianno, Mali, Charm, Faustina, Playwrite VN (một file duy nhất không chia subset, đủ dấu tiếng Việt). **Không** có tiếng Việt: Bodoni Moda, DM Serif Display, Cinzel, Marcellus, Tenor Sans,
   Instrument Serif, Gilda Display, Bellefair, Courier Prime, Special Elite, Cutive Mono, Syne, Young Serif,
   Gloock, Sacramento, Parisienne, Kalam, Libre Caslon Text, Inter Tight.
 - Kiểm tra font mới: mở `https://fonts.googleapis.com/css2?family=<Tên+Font>` – phải thấy khối `/* vietnamese */`.
@@ -403,5 +404,5 @@ File xuất: `<id>.html` (đầy đủ), `<id>-toi-thieu.html` (chỉ tên + ng�
 - [ ] **reduced-motion**: không có hoạt cảnh tự chạy riêng của mẫu ngoài `@media (prefers-reduced-motion:reduce)` mà BASE_CSS đã tắt
       (`animation`/`transition` đều bị tắt) – kiểm tra trang vẫn đọc được khi mọi hoạt cảnh tắt.
 - [ ] Hộp mừng cưới mở ra QR rõ (QR trên nền trắng), nút sao chép hoạt động; lịch tháng đọc rõ trên nền mẫu.
-- [ ] Không lỗi console; HTML bản đầy đủ < 64 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 71 KB, `vo-o-ly` 69 KB vì có nhiều tranh SVG).
+- [ ] Không lỗi console; HTML bản đầy đủ < 64 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 71 KB, `vo-o-ly` 69 KB, `nhat-binh` 79 KB vì có nhiều tranh SVG).
 - [ ] `npm test` + `npm run typecheck` ở root đều xanh.

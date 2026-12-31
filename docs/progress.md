@@ -37,6 +37,12 @@
 - DNS `AAAA * 100::` proxied và Email Routing `hotro@hyvui.com` → Gmail đã bật (11/12). Đã kiểm tra: mọi địa chỉ mới 200, địa chỉ cũ 301/308 đúng, trang tin tức hitechviet.vn nguyên vẹn.
 - Thiệp demo: `ngoclythanhvan` (mẫu Rượu vang, gói paid demo) – `scripts/seed-demo.mjs`.
 
+## 31/12 – mẫu Nhật Bình, chip "Mẫu mới" (tổng 14 mẫu)
+
+- `nhat-binh` (Nhật Bình): tự vẽ, lấy ý từ áo Nhật Bình; màn mở `doors` là hai vạt áo tách ra. Bảng màu: Đỏ son, Tím Huế, Xanh ngọc.
+- `manifest.isNew: true` → chip "Mẫu mới" ở trang chủ và bước chọn mẫu, mẫu đứng đầu danh sách (mẫu ra sau đứng trước).
+  Đang bật cho Nhật Bình, Vở ô ly, Hộp kỷ vật. Mẫu đầu danh sách (Nhật Bình) là mẫu chọn sẵn của wizard.
+
 ## 23/12 – hai mẫu mới: Hộp kỷ vật, Vở ô ly (tổng 13 mẫu)
 
 - `hop-ky-vat`: hộp nhung buộc nơ, bên trong là trầu cau, đồng hồ quả quýt (chỉ đúng giờ lễ đầu tiên), máy ảnh phim, phong bao,

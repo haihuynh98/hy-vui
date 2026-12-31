@@ -1,0 +1,67 @@
+{
+  "id": "nhat-binh",
+  "name": "Nhật Bình",
+  "description": "Cô dâu áo Nhật Bình, chú rể áo tấc; nẹp cổ thêu ôm ảnh cưới, ổ phượng, vạch ngũ sắc và gấu áo sóng nước.",
+  "palettes": [
+    {
+      "id": "do-son",
+      "name": "Đỏ son",
+      "colors": {
+        "bg": "#FBF3E3",
+        "ink": "#35211C",
+        "muted": "#745E54",
+        "ph": "#F0E1C8",
+        "ph2": "#E3CFAF",
+        "accent": "#A61E1C",
+        "silk": "#A61E1C",
+        "deep": "#6C1013",
+        "band": "#184A4E",
+        "gold": "#F0CF82",
+        "card": "#FFFBF2"
+      }
+    },
+    {
+      "id": "tim-hue",
+      "name": "Tím Huế",
+      "colors": {
+        "bg": "#F8F1EA",
+        "ink": "#2E2131",
+        "muted": "#6D5D70",
+        "ph": "#EADDE0",
+        "ph2": "#D9C6CE",
+        "accent": "#63307A",
+        "silk": "#5C2B70",
+        "deep": "#361445",
+        "band": "#7E1F33",
+        "gold": "#EFCF8B",
+        "card": "#FFFCF8"
+      }
+    },
+    {
+      "id": "xanh-ngoc",
+      "name": "Xanh ngọc",
+      "colors": {
+        "bg": "#F7F3E6",
+        "ink": "#1F2D2B",
+        "muted": "#5C6A64",
+        "ph": "#E2E4D2",
+        "ph2": "#CFD4BD",
+        "accent": "#17605B",
+        "silk": "#17605B",
+        "deep": "#0B3937",
+        "band": "#8A231F",
+        "gold": "#F0D084",
+        "card": "#FFFDF6"
+      }
+    }
+  ],
+  "sections": ["cover", "hero", "countdown", "invitation", "calendar", "schedule", "sessions", "gallery", "gift", "thanks", "music"],
+  "maxImages": { "sessions": 8, "gallery": 16 },
+  "fonts": ["Charm", "Faustina"],
+  "order": 140,
+  "isNew": true,
+  "cover": { "variant": "doors" },
+  "ambient": "petals",
+  "layout": "single",
+  "og": { "bg": "silk", "panel": "card", "ink": "ink", "title": "accent", "muted": "muted", "accent": "accent", "line": "gold", "decor": "gold", "frame": "double", "motif": "hy", "kicker": "Trân trọng kính mời", "display": { "family": "Charm", "weight": 700 }, "body": { "family": "Faustina", "weight": 500 } }
+}
