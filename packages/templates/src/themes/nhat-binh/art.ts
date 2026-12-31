@@ -86,3 +86,33 @@ export const HEM = uri(
 export const FLOWER = `<svg class="nb-flower" viewBox="0 0 132 26" aria-hidden="true"><g stroke-width="2">${THREADS.map(
   (c, i) => `<path d="M${i * 5} ${5 + i * 4}H46M86 ${5 + i * 4}H${132 - i * 5}" stroke="${c === W ? 'var(--ph2)' : c}"/>`,
 ).join('')}</g><g transform="translate(66 13)">${petals(5, 5, 'var(--accent)')}<circle r="4" fill="${G}"/></g></svg>`;
+
+const SKIN = '#F7D9BF';
+const HAIR = '#2A1A18';
+/** Nửa phải soi gương nửa trái quanh trục x = 0. */
+const mirror = (id: string, half: string) => `<g id="${id}">${half}</g><use href="#${id}" transform="scale(-1 1)"/>`;
+const face = `<path d="M-7-6V12H7V-6z" fill="#EBC3A4"/><ellipse cy="-24" rx="21" ry="24" fill="${SKIN}"/><g fill="none" stroke="${HAIR}" stroke-width="1.8" stroke-linecap="round"><path d="M-13-23Q-9-19-5-23M5-23Q9-19 13-23"/><path d="M-13-31Q-9-34-5-32M5-32Q9-34 13-31" stroke-width="1.4"/></g><g fill="#E8693F" opacity=".35"><circle cx="-13" cy="-15" r="4"/><circle cx="13" cy="-15" r="4"/></g><path d="M-5-12Q0-7 5-12" fill="none" stroke="#C0392B" stroke-width="2" stroke-linecap="round"/>`;
+/** Ổ hoa tròn thêu trên thân áo. */
+const roundel = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><circle r="12" fill="#0003" stroke="${G}" stroke-width="1.6"/>${petals(3.4, 5, W)}<circle r="2.6" fill="${C}"/></g>`;
+/** Tay áo rộng, hai tay chắp trước ngực; `cuff` là các vạch ở cửa tay. */
+const sleeve = (fill: string, cuff: string) =>
+  `<path d="M-20 14C-42 18-54 40-60 72-64 96-60 118-52 128-36 134-14 122 0 104V70z" fill="${fill}" stroke="${G}" stroke-width="1.4"/>${cuff}`;
+
+/** Đôi uyên ương: chú rể áo tấc khăn đóng, cô dâu áo Nhật Bình khăn vành. Màu áo theo bảng màu. */
+export const COUPLE = `<svg class="nb-couple" viewBox="0 0 340 372" aria-hidden="true"><circle cx="170" cy="164" r="150" fill="var(--ph)"/><circle cx="170" cy="164" r="140" fill="none" stroke="${G}" stroke-width="1.5"/><circle cx="170" cy="164" r="145" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="0 11.391" stroke-linecap="round"/><g transform="translate(108 96)">${mirror(
+  'nb-g',
+  `<path d="M0 200H-32L-28 256H-4L0 222z" fill="${W}" stroke="var(--ph2)"/><path d="M-30 256H-3V264H-34Q-36 258-30 256z" fill="${HAIR}"/><path d="M0 8C-14 8-24 14-28 26L-46 226Q-24 236 0 236z" fill="var(--band)" stroke="${G}" stroke-width="1.4"/>`,
+)}${roundel(-22, 196, 1)}${roundel(22, 196, 1)}${roundel(0, 162, 1)}${mirror(
+  'nb-h',
+  `${sleeve('var(--band)', `<path d="M0 72V102C-6 110-12 115-18 119L-13 77z" fill="${W}"/>`)}${roundel(-40, 86, 0.85)}`,
+)}<path d="M-21 13Q0 6 21 13L3 72H-3z" fill="var(--band)"/><path d="M-9 0H9V16H-9z" fill="var(--band)" stroke="${G}" stroke-width="1.4"/><path d="M0 14V70" stroke="${G}" stroke-width="1.4"/><g fill="${G}"><circle cy="24" r="2.6"/><circle cy="42" r="2.6"/><circle cy="60" r="2.6"/></g>${face}<path d="M-22-30C-24-58 24-58 22-30 12-40-12-40-22-30z" fill="${HAIR}"/><path d="M-23-34C-27-64 27-64 23-34 13-46-13-46-23-34z" fill="#1F2A44"/><path d="M-23-42C-10-54 10-54 23-42M-18-51C-8-58 8-58 18-51" fill="none" stroke="#5F6E93" stroke-width="1.6"/></g><g transform="translate(232 104)">${mirror(
+  'nb-b',
+  `<path d="M0 200H-44L-50 250Q-24 256 0 256z" fill="${W}" stroke="var(--ph2)"/><path d="M-26 252H-6V260H-30Q-32 254-26 252z" fill="var(--accent)"/><path d="M0 8C-14 8-24 14-28 26L-54 218Q-26 230 0 230z" fill="var(--silk)" stroke="${G}" stroke-width="1.4"/><path d="M-51 194Q-26 206 0 206M-50 200Q-26 212 0 212M-51 206Q-26 218 0 218" fill="none" stroke-width="6" stroke="${W}"/><path d="M-50 200Q-26 212 0 212" fill="none" stroke-width="6" stroke="${T}"/><path d="M-51 206Q-26 218 0 218" fill="none" stroke-width="6" stroke="${G}"/><path d="M-52 212Q-26 224 0 224" fill="none" stroke-width="6" stroke="${B}"/>`,
+)}${roundel(0, 164, 1.6)}${roundel(-32, 176, 0.8)}${roundel(32, 176, 0.8)}${mirror(
+  'nb-c',
+  `${sleeve(
+    'var(--silk)',
+    THREADS.map((c, i) => `<path d="M${-2 - i * 5} ${74 + i}L${-3 - i * 5} ${105 + i * 3}" stroke="${c}" stroke-width="5.4"/>`).join(''),
+  )}${roundel(-44, 88, 0.95)}`,
+)}<path d="M-19 8H19V62H-19z" fill="var(--band)" stroke="${G}" stroke-width="1.6"/><path d="M-8 6H8V52H-8z" fill="${W}" stroke="${G}" stroke-width="1.4"/><path d="M0 14V52" stroke="var(--ph2)"/><g fill="${W}"><circle cx="-13.5" cy="18" r="2.4"/><circle cx="13.5" cy="18" r="2.4"/><circle cx="-13.5" cy="32" r="2.4"/><circle cx="13.5" cy="32" r="2.4"/><circle cx="-13.5" cy="46" r="2.4"/><circle cx="13.5" cy="46" r="2.4"/><circle cy="57" r="2.4"/></g><ellipse cy="-38" rx="38" ry="31" fill="var(--band)"/><g fill="none" stroke="${G}" stroke-width="1.5"><ellipse cy="-38" rx="38" ry="31"/><ellipse cy="-36" rx="33" ry="26"/><ellipse cy="-34" rx="28" ry="22"/></g>${face}<path d="M-22-24C-24-52 24-52 22-24 17-36 6-42 0-44-6-42-17-36-22-24z" fill="${HAIR}"/><g fill="${G}"><circle cx="-21" cy="-14" r="2.6"/><circle cx="21" cy="-14" r="2.6"/></g></g></svg>`;

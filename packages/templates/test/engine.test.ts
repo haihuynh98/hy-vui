@@ -301,7 +301,7 @@ describe('tự động cuộn', () => {
 
 describe('kích thước', () => {
   /** Mẫu có nhiều tranh SVG vẽ riêng nhúng thẳng trong trang (sau gzip chỉ hơn mẫu khác 1–3 KB). */
-  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 71, 'vo-o-ly': 69, 'nhat-binh': 71 };
+  const ILLUSTRATED_KB: Record<string, number> = { 'hop-ky-vat': 71, 'vo-o-ly': 69, 'nhat-binh': 79 };
   it.each(IDS)('%s: HTML bản đầy đủ < 64 KB, mẫu nhiều tranh vẽ có mức riêng (chưa tính ảnh, font)', (id) => {
     const limit = (ILLUSTRATED_KB[id] ?? 64) * 1024;
     for (const v of COVER_VARIANTS) {

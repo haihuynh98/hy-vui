@@ -10,7 +10,7 @@ import { adSlot, section } from '../../components/section';
 import { thanks } from '../../components/thanks';
 import { html, raw, type SafeHtml } from '../../lib/html';
 import type { Theme, ThemeManifest } from '../../types';
-import { BAND, FLOWER, HEM, PHOENIX, SILK, THREADS } from './art';
+import { BAND, COUPLE, FLOWER, HEM, PHOENIX, SILK, THREADS } from './art';
 import manifestJson from './manifest.json';
 
 const PEN = "'Charm','Snell Roundhand',cursive";
@@ -55,6 +55,7 @@ body{font-family:'Faustina',Georgia,serif;font-size:calc(17px*var(--fs,1))}
 .sh-cd-num{font-size:32px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
 .sh-cd-lbl{font-size:14px;color:var(--card)}
 .sh-sec{padding:clamp(56px,9vw,92px) 0 0}
+.nb-couple{display:block;width:min(82vw,340px);margin:0 auto 22px}
 .nb-flower{display:block;width:132px;margin:0 auto 8px}
 .sh-h2{margin:0 0 22px;text-align:center;font-family:${PEN};font-weight:700;font-size:clamp(36px,7vw,50px);line-height:1.25;color:var(--accent)}
 .sh-lead{margin:-10px auto 26px;max-width:520px;text-align:center;font-size:18px;line-height:1.55}
@@ -138,6 +139,7 @@ body{font-family:'Faustina',Georgia,serif;font-size:calc(17px*var(--fs,1))}
 `;
 
 const FLOWER_ART = raw(FLOWER);
+const COUPLE_ART = raw(COUPLE);
 const PHX = raw('<span class="nb-phx" aria-hidden="true"></span>');
 
 export const nhatBinh: Theme = {
@@ -167,7 +169,10 @@ export const nhatBinh: Theme = {
       ctx.date ? html`<p class="sh-date">${dateLine(ctx)}</p>` : ''
     }${lunarLine(ctx)}${countdown(ctx)}</section></div></div>
 <div class="sh-wrap">
-${sec('invitation', 'Thư mời', html`<div class="nb-flaps">${families(ctx)}</div>`, 'Hai gia đình chúng tôi trân trọng kính mời bạn đến dự lễ thành hôn và chung vui cùng hai con.')}
+${section('invitation', 'Thư mời', html`<div class="nb-flaps">${families(ctx)}</div>`, {
+  before: COUPLE_ART,
+  lead: 'Hai gia đình chúng tôi trân trọng kính mời bạn đến dự lễ thành hôn và chung vui cùng hai con.',
+})}
 ${cal.value ? sec('calendar', 'Ngày lành', html`${cal}${lunarLine(ctx)}`) : ''}
 ${ctx.events.length ? sec('schedule', 'Lịch lễ cưới', scheduleCards(ctx)) : ''}
 ${adSlot(plan, 'after-schedule')}

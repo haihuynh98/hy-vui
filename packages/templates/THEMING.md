@@ -404,5 +404,5 @@ File xuất: `<id>.html` (đầy đủ), `<id>-toi-thieu.html` (chỉ tên + ng�
 - [ ] **reduced-motion**: không có hoạt cảnh tự chạy riêng của mẫu ngoài `@media (prefers-reduced-motion:reduce)` mà BASE_CSS đã tắt
       (`animation`/`transition` đều bị tắt) – kiểm tra trang vẫn đọc được khi mọi hoạt cảnh tắt.
 - [ ] Hộp mừng cưới mở ra QR rõ (QR trên nền trắng), nút sao chép hoạt động; lịch tháng đọc rõ trên nền mẫu.
-- [ ] Không lỗi console; HTML bản đầy đủ < 64 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 71 KB, `vo-o-ly` 69 KB, `nhat-binh` 71 KB vì có nhiều tranh SVG).
+- [ ] Không lỗi console; HTML bản đầy đủ < 64 KB (test chung kiểm tra với mọi kiểu mở; `hop-ky-vat` 71 KB, `vo-o-ly` 69 KB, `nhat-binh` 79 KB vì có nhiều tranh SVG).
 - [ ] `npm test` + `npm run typecheck` ở root đều xanh.

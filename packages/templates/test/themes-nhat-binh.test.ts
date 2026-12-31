@@ -13,6 +13,8 @@ describe('mẫu nhat-binh', () => {
     const doc = render(sampleData('nhat-binh'));
     expect(doc.match(/data:image\/svg\+xml/g)).toHaveLength(4);
     expect(doc).toContain('class="nb-collar"');
+    expect(doc.match(/class="nb-couple"/g)).toHaveLength(1);
+    for (const m of doc.matchAll(/<use href="#([^"]+)"/g)) expect(doc).toContain(`id="${m[1]}"`);
     expect(doc).toContain('class="nb-robe nb-end"');
   });
   it('bản tối thiểu: chữ lồng thay ảnh, không có khối cảm ơn rỗng', () => {
